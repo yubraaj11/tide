@@ -1,0 +1,26 @@
+from dataclasses import dataclass
+from enum import Enum
+
+
+class JobState(str, Enum):
+    """Lifecycle of a job, mirroring arq's states plus an explicit failed state.
+
+    arq reports `complete` for both success and failure; we split that into
+    SUCCEEDED / FAILED using the stored result so callers see Hangfire-like
+    states.
+    """
+
+    DEFERRED = "deferred"        # scheduled to run later
+    QUEUED = "queued"            # waiting for a free worker
+    IN_PROGRESS = "in_progress"  # currently executing
+    SUCCEEDED = "succeeded"      # finished without error
+    FAILED = "failed"            # finished with an error (retries exhausted)
+    NOT_FOUND = "not_found"      # unknown / expired job id
+
+
+@dataclass(frozen=True)
+class JobInfo:
+    job_id: str
+    state: JobState
+    result: str | None = None   # repr of the return value on success
+    error: str | None = None    # repr of the exception on failure

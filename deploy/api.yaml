@@ -1,0 +1,42 @@
+# API (job producer + monitoring endpoints).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: tide-api
+  labels: { app: tide, component: api }
+spec:
+  replicas: 2
+  selector:
+    matchLabels: { app: tide, component: api }
+  template:
+    metadata:
+      labels: { app: tide, component: api }
+    spec:
+      containers:
+        - name: api
+          image: tide:latest
+          # uses the image's default CMD (uvicorn)
+          ports: [{ containerPort: 8000 }]
+          env:
+            - { name: REDIS_HOST, value: "redis" }
+          resources:
+            requests: { cpu: "100m", memory: "128Mi" }
+            limits: { cpu: "500m", memory: "256Mi" }
+          livenessProbe:
+            httpGet: { path: /healthz, port: 8000 }
+            initialDelaySeconds: 5
+            periodSeconds: 15
+          readinessProbe:
+            httpGet: { path: /healthz, port: 8000 }
+            initialDelaySeconds: 5
+            periodSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: tide-api
+  labels: { app: tide, component: api }
+spec:
+  selector: { app: tide, component: api }
+  ports:
+    - { port: 80, targetPort: 8000 }

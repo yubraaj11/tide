@@ -1,0 +1,16 @@
+"""Tide: durable, OOM-resilient background job processing.
+
+Public API:
+
+    from tide import Tide, continue_with, with_retries, JobInfo, JobState
+
+FastAPI integration is opt-in (requires fastapi) and imported separately:
+
+    from tide.adapters.api.monitoring import create_monitoring_router
+"""
+
+from tide.adapters.queue.retries import continue_with, with_retries
+from tide.app import Tide
+from tide.domain.models.jobs import JobInfo, JobState
+
+__all__ = ["Tide", "continue_with", "with_retries", "JobInfo", "JobState"]

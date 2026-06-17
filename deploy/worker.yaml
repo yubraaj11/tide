@@ -1,0 +1,46 @@
+# Background worker. The OOM-resilience lives here:
+#   - resources.limits.memory   -> the hard cap; exceeding it is an OOMKill.
+#   - WORKER_MEMORY_LIMIT_MB     -> soft cap (below the hard cap). The worker
+#                                   drains + exits cleanly when it crosses this,
+#                                   so the pod recycles BEFORE the kernel kills
+#                                   it and in-flight jobs are re-queued, not lost.
+#   - terminationGracePeriodSeconds > WORKER_JOB_TIMEOUT so a graceful drain has
+#                                   time to finish/re-queue in-flight jobs.
+#   - WORKER_QUEUE_READ_LIMIT    -> bounds how many jobs are pulled into memory.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: tide-worker
+  labels: { app: tide, component: worker }
+spec:
+  replicas: 2
+  selector:
+    matchLabels: { app: tide, component: worker }
+  template:
+    metadata:
+      labels: { app: tide, component: worker }
+    spec:
+      terminationGracePeriodSeconds: 320  # must exceed WORKER_JOB_TIMEOUT (300)
+      containers:
+        - name: worker
+          image: tide:latest
+          command: ["arq", "tide.example.app.WorkerSettings"]
+          env:
+            - { name: REDIS_HOST, value: "redis" }
+            - { name: WORKER_MAX_JOBS, value: "10" }
+            - { name: WORKER_JOB_TIMEOUT, value: "300" }
+            - { name: WORKER_MAX_TRIES, value: "5" }
+            - { name: WORKER_QUEUE_READ_LIMIT, value: "100" }
+            # Soft limit ~80% of the 512Mi hard limit below.
+            - { name: WORKER_MEMORY_LIMIT_MB, value: "400" }
+          resources:
+            requests: { cpu: "100m", memory: "256Mi" }
+            limits: { cpu: "1", memory: "512Mi" }
+          livenessProbe:
+            # arq --check exits non-zero if the worker stopped writing its
+            # health line to Redis (health_check_interval=30s).
+            exec:
+              command: ["arq", "tide.example.app.WorkerSettings", "--check"]
+            initialDelaySeconds: 45
+            periodSeconds: 30
+            failureThreshold: 3
