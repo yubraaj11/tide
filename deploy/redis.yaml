@@ -1,0 +1,44 @@
+# Single-replica Redis for development / evaluation clusters.
+#
+# Production: use a managed or replicated Redis instead. Whatever you use, turn
+# on persistence (AOF, as below, or RDB) so queued jobs survive a Redis restart,
+# and give it a PersistentVolume; this manifest uses emptyDir (data is lost
+# when the pod is rescheduled).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: redis
+  labels: { app: tide, component: redis }
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: tide, component: redis }
+  template:
+    metadata:
+      labels: { app: tide, component: redis }
+    spec:
+      containers:
+        - name: redis
+          image: redis:7-alpine
+          args: ["redis-server", "--appendonly", "yes"]
+          ports: [{ containerPort: 6379 }]
+          resources:
+            requests: { cpu: "50m", memory: "64Mi" }
+            limits: { cpu: "500m", memory: "256Mi" }
+          readinessProbe:
+            exec: { command: ["redis-cli", "ping"] }
+            periodSeconds: 5
+          volumeMounts: [{ name: data, mountPath: /data }]
+      volumes:
+        - name: data
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: redis
+  labels: { app: tide, component: redis }
+spec:
+  selector: { app: tide, component: redis }
+  ports:
+    - { port: 6379, targetPort: 6379 }

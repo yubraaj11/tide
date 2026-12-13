@@ -4,8 +4,10 @@
 #                                   drains + exits cleanly when it crosses this,
 #                                   so the pod recycles BEFORE the kernel kills
 #                                   it and in-flight jobs are re-queued, not lost.
-#   - terminationGracePeriodSeconds > WORKER_JOB_TIMEOUT so a graceful drain has
-#                                   time to finish/re-queue in-flight jobs.
+#   - WORKER_SHUTDOWN_GRACE      -> on SIGTERM, in-flight jobs get this long to
+#                                   finish before being cancelled + re-queued.
+#   - terminationGracePeriodSeconds > WORKER_SHUTDOWN_GRACE so Kubernetes does not
+#                                   SIGKILL the pod mid-drain.
 #   - WORKER_QUEUE_READ_LIMIT    -> bounds how many jobs are pulled into memory.
 apiVersion: apps/v1
 kind: Deployment
@@ -20,10 +22,11 @@ spec:
     metadata:
       labels: { app: tide, component: worker }
     spec:
-      terminationGracePeriodSeconds: 320  # must exceed WORKER_JOB_TIMEOUT (300)
+      terminationGracePeriodSeconds: 330  # must exceed WORKER_SHUTDOWN_GRACE (300)
       containers:
         - name: worker
           image: tide:latest
+          imagePullPolicy: IfNotPresent  # tide:latest is a locally built image
           command: ["arq", "tide.example.app.WorkerSettings"]
           env:
             - { name: REDIS_HOST, value: "redis" }
@@ -31,6 +34,8 @@ spec:
             - { name: WORKER_JOB_TIMEOUT, value: "300" }
             - { name: WORKER_MAX_TRIES, value: "5" }
             - { name: WORKER_QUEUE_READ_LIMIT, value: "100" }
+            # Let in-flight jobs finish on SIGTERM (up to the job timeout).
+            - { name: WORKER_SHUTDOWN_GRACE, value: "300" }
             # Soft limit ~80% of the 512Mi hard limit below.
             - { name: WORKER_MEMORY_LIMIT_MB, value: "400" }
           resources:

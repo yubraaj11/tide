@@ -15,6 +15,7 @@ spec:
       containers:
         - name: api
           image: tide:latest
+          imagePullPolicy: IfNotPresent  # tide:latest is a locally built image
           # uses the image's default CMD (uvicorn)
           ports: [{ containerPort: 8000 }]
           env:

@@ -13,7 +13,8 @@ COPY pyproject.toml uv.lock ./
 RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --frozen --no-install-project --no-dev --extra api
 
-# Then the application code.
+# Then the application code (README/LICENSE are package metadata).
+COPY README.md LICENSE ./
 COPY tide ./tide
 RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --frozen --no-dev --extra api

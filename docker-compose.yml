@@ -1,0 +1,40 @@
+# Local stack: Redis + the example API + one worker, from a single image.
+#
+#   docker compose up --build
+#   open http://localhost:8000/tide      (dashboard)
+#   curl -X POST "localhost:8000/jobs/example?user_id=5"
+#
+services:
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]  # durable across restarts
+    volumes: [redis-data:/data]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build: .
+    image: tide:latest
+    environment:
+      REDIS_HOST: redis
+    ports: ["${TIDE_API_PORT:-8000}:8000"]  # TIDE_API_PORT=8080 docker compose up
+    depends_on:
+      redis: { condition: service_healthy }
+
+  worker:
+    image: tide:latest
+    command: ["arq", "tide.example.app.WorkerSettings"]
+    environment:
+      REDIS_HOST: redis
+      WORKER_MEMORY_LIMIT_MB: "400"
+      WORKER_SHUTDOWN_GRACE: "25"
+    stop_grace_period: 30s  # must exceed WORKER_SHUTDOWN_GRACE
+    depends_on:
+      redis: { condition: service_healthy }
+      api: { condition: service_started }  # api builds the shared image
+
+volumes:
+  redis-data:
