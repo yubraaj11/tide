@@ -2,12 +2,16 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.2.0] - 2026-12-13
 
 ### Added
 - `Tide.get_job(job_id)`: the full `JobRecord` of one job (waiting, running or finished).
 - Dashboard live updates: pages refresh their data in place every `refresh_seconds`, highlight changed counters and rows, and have a pause button. Without JavaScript they fall back to a full reload.
 - Dashboard job detail view now shows function, attempt, enqueue/scheduled/finish times, and the full result or error, and updates live.
+
+### Changed
+- `Tide.__aenter__` is annotated as returning `Self`, so `async with` keeps the subclass type.
+- Lock file refreshed: fastapi 0.166, uvicorn 0.56, colorlog 6.12. The minimum versions are unchanged.
 
 ## [0.1.0] - 2026-12-13
 
