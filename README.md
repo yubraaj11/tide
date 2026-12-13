@@ -1,290 +1,101 @@
 # 🌊 Tide
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Python-3.14-3776AB?logo=python&logoColor=white" alt="Python 3.14">
-  <img src="https://img.shields.io/badge/FastAPI-0.137-009688?logo=fastapi&logoColor=white" alt="FastAPI">
+  <a href="https://github.com/yubraaj11/tide/actions/workflows/ci.yml"><img src="https://github.com/yubraaj11/tide/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <img src="https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white" alt="Python 3.11+">
   <img src="https://img.shields.io/badge/arq-Redis%20jobs-DC382D?logo=redis&logoColor=white" alt="arq + Redis">
-  <img src="https://img.shields.io/badge/Redis-durable%20queue-DC382D?logo=redis&logoColor=white" alt="Redis">
-  <img src="https://img.shields.io/badge/async-asyncio-1f6feb?logo=python&logoColor=white" alt="asyncio">
-  <img src="https://img.shields.io/badge/uv-managed-DE5FE9?logo=uv&logoColor=white" alt="uv">
-  <img src="https://img.shields.io/badge/Docker-ready-2496ED?logo=docker&logoColor=white" alt="Docker">
   <img src="https://img.shields.io/badge/Kubernetes-OOM%20resilient-326CE5?logo=kubernetes&logoColor=white" alt="Kubernetes">
-  <img src="https://img.shields.io/badge/delivery-at%20least%20once-success" alt="at-least-once delivery">
+  <img src="https://img.shields.io/badge/license-MIT-green" alt="MIT">
 </p>
 
-Durable, OOM-resilient background job processing for Python — a Hangfire-style
-job system built on [arq](https://arq-docs.helpmanual.io/) and Redis, exposed
-through a small code API (the `Tide` object) and organized with a hexagonal
-(ports & adapters) core.
+**Durable background jobs for Python microservices, in the style of Hangfire.** Tide is built on [arq](https://arq-docs.helpmanual.io/) and Redis.
 
-Jobs are serialized to Redis **before** they run, so they survive worker
-crashes, deploys, and pod restarts. Failed jobs retry with exponential backoff;
-in-flight jobs on a terminating worker are re-queued, never lost.
+Jobs are written to Redis before they run, so worker crashes, deploys, and pod restarts don't lose them. Failed jobs retry with exponential backoff. A worker approaching its memory limit recycles itself gracefully instead of being OOM-killed mid-job. A small dashboard shows what's going on.
 
 ```python
 from tide import Tide
 
-tide = Tide(redis_dsn="redis://localhost")
+tide = Tide.from_env()                       # REDIS_* / WORKER_* env vars
 
 @tide.task(max_tries=5)
 async def send_email(ctx, user_id: int) -> str:
     ...
+    return f"sent:{user_id}"
 
-await tide.enqueue(send_email, 42, delay=60)   # producer
-WorkerSettings = tide.worker_settings()          # worker entrypoint
+await tide.enqueue(send_email, 42, delay=60)   # from your API / any producer
+WorkerSettings = tide.worker_settings()        # run with: uv run arq myapp.jobs.WorkerSettings
 ```
-
----
 
 ## Features
 
-| Capability | How |
-|---|---|
-| **Fire-and-forget + retries** | Enqueue and forget; failures retry with exponential backoff + jitter, then dead-letter as a failed result. |
-| **Delayed jobs** | Run after a delay (`delay=`) or at an absolute time (`run_at=`). |
-| **Recurring (cron) jobs** | Cron-scheduled tasks; a per-job lock prevents double-firing across workers. |
-| **Continuations** | Enqueue job B only after job A succeeds. |
-| **Idempotent enqueue** | Reusing a `job_id` is a no-op, so retries of the *enqueue* call don't duplicate work. |
-| **Monitoring** | HTTP endpoints for job status, queue depth, and worker health. |
-| **OOM resilience** | Proactive graceful recycle before a pod is `OOMKilled`; bounded prefetch and concurrency. |
-
----
-
-## Architecture
-
-`Tide` is a thin facade over a ports & adapters core: it owns the task registry
-and connection, delegates producer calls to the `JobQueuePort`, and builds the
-arq `WorkerSettings`. arq/Redis is an implementation detail behind the port.
-
-```
-                enqueue                         consume
-  producer  ─────────────►  Redis (durable)  ◄────────────  arq worker(s)
-  (Tide)        JobQueuePort     queue/results              (tasks run here)
-                                    ▲                              │
-                                    └────── monitoring ────────────┘
-```
-
-- **Facade / public API** — `tide/app.py` (`Tide`).
-- **Port** — `tide/ports/output/job_queue.py` (`JobQueuePort`).
-- **Adapter** — `tide/adapters/queue/job_queue.py` (`ArqJobQueue`).
-- **OOM guard / retries** — `tide/adapters/queue/{memory_guard,retries}.py`.
-- **FastAPI integration (optional)** — `tide/adapters/api/monitoring.py`.
-- **Example app** — `tide/example/` (shared `Tide` instance + tasks + FastAPI).
-
----
+- **Fire-and-forget jobs** with automatic retries: exponential backoff with jitter, then the job is marked failed
+- **Delayed and scheduled jobs**: `delay=` or `run_at=`
+- **Recurring cron jobs** that fire once across all workers
+- **Continuations**: run B only after A succeeds
+- **Idempotent enqueue**: reusing a `job_id` is a no-op
+- **Monitoring**: JSON endpoints, plus a read-only HTML dashboard for FastAPI
+- **OOM resilience and graceful shutdown**: a memory guard, bounded intake, and in-flight jobs that finish on SIGTERM
 
 ## Install
 
-```bash
-pip install tide          # core library (producer + worker)
-pip install "tide[api]"   # + FastAPI monitoring router and the example app
-```
-
-## Quickstart (local)
-
-Requires Python 3.14, [uv](https://docs.astral.sh/uv/), and a running Redis.
-The repo ships a runnable example under `tide/example/`.
+With [uv](https://docs.astral.sh/uv/):
 
 ```bash
-uv sync --extra api             # install deps (incl. FastAPI for the example)
-redis-server &                  # if Redis isn't already running
-
-# terminal 1 — worker (the production entrypoint)
-uv run arq tide.example.app.WorkerSettings
-
-# terminal 2 — API
-uv run uvicorn tide.example.api:app --reload --port 8000
+uv add "tide-jobs[api]"    # + FastAPI monitoring router and dashboard
+uv add tide-jobs           # core only (producer + worker)
 ```
 
-Enqueue and inspect a job:
+The import name is `tide`. Tide needs Python 3.11+ and Redis 6.2+. It is a standard PyPI package, so `pip install tide-jobs` also works.
+
+## Try the bundled example
+
+With Docker, in one command:
+
+```bash
+git clone https://github.com/yubraaj11/tide && cd tide
+docker compose up --build       # Redis + example API + worker
+```
+
+Or locally with uv, against a Redis running on `localhost:6379`:
+
+```bash
+uv sync --extra api
+uv run arq tide.example.app.WorkerSettings          # terminal 1: worker
+uv run uvicorn tide.example.api:app --port 8000     # terminal 2: API + dashboard
+```
+
+Then:
 
 ```bash
 curl -X POST "localhost:8000/jobs/example?user_id=5"   # -> {"job_id": "..."}
-curl "localhost:8000/jobs/<job_id>"                     # status + result
-curl "localhost:8000/jobs/stats"                        # {"queued": N, "deferred": M}
-curl "localhost:8000/jobs/health"                       # worker health line
+curl "localhost:8000/jobs/<job_id>"                     # -> {"state": "succeeded", ...}
+open http://localhost:8000/tide                         # dashboard
 ```
 
-Interactive API docs: <http://localhost:8000/docs>.
+If port 8000 is taken, use `TIDE_API_PORT=8080 docker compose up --build`.
 
----
+## Documentation
 
-## Defining and enqueuing jobs
+Full docs: **<https://yubraaj11.github.io/tide/>**. The source is in [`docs/`](https://github.com/yubraaj11/tide/tree/dev/docs).
 
-Define one `Tide` instance in a module, register tasks on it, and import that
-module from both your producer and your worker entrypoint. A task is an async
-function whose first argument is arq's `ctx` (it holds `redis`, `job_id`,
-`job_try`, ...).
+- [Getting started](https://yubraaj11.github.io/tide/getting-started/)
+- [Tasks and enqueuing](https://yubraaj11.github.io/tide/tasks/) · [Retries](https://yubraaj11.github.io/tide/retries/) · [Continuations](https://yubraaj11.github.io/tide/continuations/) · [Cron](https://yubraaj11.github.io/tide/cron/)
+- [Monitoring and dashboard](https://yubraaj11.github.io/tide/monitoring/)
+- [Integrating with your service](https://yubraaj11.github.io/tide/integrating/)
+- [Configuration](https://yubraaj11.github.io/tide/configuration/) · [Deployment and OOM resilience](https://yubraaj11.github.io/tide/deployment/)
+- [API reference](https://yubraaj11.github.io/tide/api-reference/) · [Architecture](https://yubraaj11.github.io/tide/architecture/) · [FAQ](https://yubraaj11.github.io/tide/faq/)
 
-```python
-# myapp/jobs.py
-from tide import Tide, continue_with
-
-tide = Tide(redis_dsn="redis://localhost", memory_limit_mb=400)
-
-@tide.task(max_tries=5)                       # auto retry with backoff
-async def send_welcome_email(ctx, user_id: int) -> str:
-    ...
-    return f"emailed:{user_id}"
-
-# worker entrypoint — run: arq myapp.jobs.WorkerSettings
-WorkerSettings = tide.worker_settings()
-```
-
-Enqueue from anywhere (by function reference or by name):
-
-```python
-from myapp.jobs import tide, send_welcome_email
-
-await tide.enqueue(send_welcome_email, 42)                 # fire-and-forget
-await tide.enqueue(send_welcome_email, 42, delay=60)       # run in 60s
-await tide.enqueue(send_welcome_email, 42, run_at=when)    # run at a datetime
-await tide.enqueue(send_welcome_email, 42, job_id="welcome-42")  # idempotent
-await tide.enqueue("send_welcome_email", 42)               # by name also works
-
-info = await tide.get_status("welcome-42")  # JobInfo(state=..., result=..., error=...)
-```
-
-`Tide` opens the Redis connection lazily; call `await tide.connect()` / `await
-tide.close()` explicitly, or use it as an async context manager.
-
-### Retries
-
-arq treats a plain exception as a terminal failure. `@tide.task` wraps the
-function so failures retry with exponential backoff + jitter up to `max_tries`
-(falling back to the instance default), after which the original exception
-propagates and the job is recorded as failed. Pass `retries=False` to opt out.
-
-### Continuations
-
-Call `continue_with` at the end of a task body — the follow-up is enqueued only
-if the task reaches that point (i.e. only on success):
-
-```python
-@tide.task(max_tries=3)
-async def generate_report(ctx, report_id: int) -> str:
-    ...
-    await continue_with(ctx, "email_report", report_id)
-    return f"generated:{report_id}"
-```
-
-### Recurring (cron) jobs
-
-```python
-@tide.cron(hour=2, minute=0)   # daily at 02:00; unique across workers
-async def nightly_cleanup(ctx) -> None:
-    ...
-```
-
-### FastAPI monitoring (optional)
-
-```python
-from fastapi import FastAPI
-from tide.adapters.api.monitoring import create_monitoring_router
-
-app = FastAPI()
-app.include_router(create_monitoring_router(tide))  # /jobs/health, /jobs/stats, /jobs/{id}
-```
-
----
-
-## Configuration
-
-Set via environment variables (see `.env_example`). Read once at startup.
-
-| Variable | Default | Description |
-|---|---|---|
-| `REDIS_DSN` | – | Full Redis URL; overrides the discrete fields below. |
-| `REDIS_HOST` / `REDIS_PORT` / `REDIS_DATABASE` / `REDIS_PASSWORD` | `localhost` / `6379` / `0` / – | Redis connection. |
-| `WORKER_MAX_JOBS` | `10` | Max concurrent jobs per worker process. |
-| `WORKER_JOB_TIMEOUT` | `300` | Seconds before a single job is cancelled. |
-| `WORKER_MAX_TRIES` | `5` | Total attempts per job before it is failed. |
-| `WORKER_QUEUE_READ_LIMIT` | `100` | Cap on jobs pulled from Redis at once (bounds memory). |
-| `WORKER_KEEP_RESULT` | `3600` | Seconds job results are retained in Redis. |
-| `WORKER_MEMORY_LIMIT_MB` | `0` | Soft RSS limit for the OOM guard; `0` disables. |
-
----
-
-## OOM resilience
-
-A pod is `OOMKilled` (SIGKILL — no cleanup, in-flight job lost mid-execution)
-when it exceeds its memory limit. Tide reduces the blast radius:
-
-1. **Proactive recycle** — set `WORKER_MEMORY_LIMIT_MB` *below* the pod's memory
-   limit. When the worker's RSS crosses it, the worker sends itself SIGTERM and
-   arq drains gracefully: it stops fetching, and in-flight jobs are cancelled and
-   **re-queued**. The pod exits cleanly and Kubernetes restarts it with fresh
-   memory. A hard, work-losing kill becomes a clean, work-preserving recycle.
-2. **Bounded intake** — `WORKER_QUEUE_READ_LIMIT` and `WORKER_MAX_JOBS` cap how
-   much work is pulled into memory at once.
-3. **Durability** — because jobs live in Redis, even a hard kill loses no
-   accepted work; the job is redelivered and retried.
-
-> This cannot make a single runaway job fit in RAM. Size the soft limit with
-> headroom for one job's peak above steady state (e.g. soft `400` under a
-> `512Mi` hard limit), and set `terminationGracePeriodSeconds` > `WORKER_JOB_TIMEOUT`
-> so a drain can finish.
-
-Jobs are **at-least-once**: a worker killed mid-job causes a redelivery, so
-**task handlers should be idempotent**.
-
----
-
-## Deployment
-
-One image, two roles:
+## Development
 
 ```bash
-docker build -t tide:latest .
+uv sync --all-groups --extra api
+uv run ruff check .
+uv run pytest                    # integration tests need Redis; see CONTRIBUTING.md
+uv run --group docs mkdocs serve
 ```
 
-- **API** uses the image's default command (uvicorn).
-- **Worker** overrides it: `arq tide.example.app.WorkerSettings`.
+See [CONTRIBUTING.md](https://github.com/yubraaj11/tide/blob/dev/CONTRIBUTING.md).
 
-Kubernetes manifests are in `deploy/` (`api.yaml`, `worker.yaml`). The worker
-manifest wires the OOM-resilience pieces: memory requests/limits, the soft
-`WORKER_MEMORY_LIMIT_MB`, a `terminationGracePeriodSeconds` longer than the job
-timeout, and an `arq --check` liveness probe.
+## License
 
-```bash
-kubectl apply -f deploy/
-```
-
-> You must provide a Redis instance reachable at the `REDIS_HOST` the manifests
-> use (`redis`). For durability across a Redis restart, enable Redis persistence
-> (AOF/RDB).
-
----
-
-## Project layout
-
-```
-tide/
-├── __init__.py                     # public API: Tide, with_retries, continue_with, ...
-├── app.py                          # Tide facade (the code API)
-├── core/
-│   ├── config.py                   # Settings (env-driven, used by the example)
-│   └── logging_config.py
-├── domain/models/jobs.py           # JobState, JobInfo
-├── ports/output/job_queue.py       # JobQueuePort (the contract)
-├── adapters/
-│   ├── api/monitoring.py           # create_monitoring_router(tide)  [needs fastapi]
-│   └── queue/
-│       ├── job_queue.py            # ArqJobQueue (port implementation)
-│       ├── retries.py              # with_retries, continue_with
-│       ├── memory_guard.py         # OOM guard
-│       └── redis_settings.py
-└── example/                        # runnable demo (replace with your own app)
-    ├── app.py                      #   shared Tide instance + tasks + WorkerSettings
-    └── api.py                      #   FastAPI app
-deploy/                             # Kubernetes manifests
-```
-
----
-
-## Notes
-
-- The monitoring layer is JSON endpoints, not a visual dashboard.
-- `tide/example/` is a runnable demo — replace it with your own app and tasks.
-- FastAPI/uvicorn are an optional `api` extra; the core library (producer +
-  worker) doesn't depend on them.
+[MIT](https://github.com/yubraaj11/tide/blob/dev/LICENSE)

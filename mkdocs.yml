@@ -1,0 +1,50 @@
+site_name: Tide
+site_description: Durable, OOM-resilient background jobs for Python microservices (arq + Redis)
+site_url: https://yubraaj11.github.io/tide/
+repo_url: https://github.com/yubraaj11/tide
+repo_name: yubraaj11/tide
+edit_uri: edit/dev/docs/
+
+theme:
+  name: material
+  features:
+    - navigation.sections
+    - navigation.top
+    - content.code.copy
+    - search.highlight
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: blue grey
+      toggle: { icon: material/brightness-7, name: Dark mode }
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: blue grey
+      toggle: { icon: material/brightness-4, name: Light mode }
+
+markdown_extensions:
+  - admonition
+  - pymdownx.details
+  - pymdownx.superfences
+  - pymdownx.highlight
+  - pymdownx.inlinehilite
+  - tables
+  - toc: { permalink: true }
+
+nav:
+  - Home: index.md
+  - Getting started: getting-started.md
+  - Guide:
+      - Tasks and enqueuing: tasks.md
+      - Retries: retries.md
+      - Continuations: continuations.md
+      - Recurring (cron) jobs: cron.md
+      - Monitoring and dashboard: monitoring.md
+      - Integrating with your service: integrating.md
+  - Operations:
+      - Configuration: configuration.md
+      - Deployment and OOM resilience: deployment.md
+  - Reference:
+      - API reference: api-reference.md
+      - Architecture: architecture.md
+      - FAQ: faq.md
