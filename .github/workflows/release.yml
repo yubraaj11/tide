@@ -33,7 +33,7 @@ jobs:
       - name: Smoke-test the wheel
         run: uv run --isolated --no-project --with "$(ls dist/*.whl)[api]" python -c "import tide, tide.adapters.api.dashboard; print(tide.__all__)"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: dist
           path: dist/
