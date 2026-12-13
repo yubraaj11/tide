@@ -201,6 +201,9 @@ class Tide:
     async def recent_results(self, limit: int = 50) -> list[JobRecord]:
         return await (await self._get_queue()).recent_results(limit)
 
+    async def get_job(self, job_id: str) -> JobRecord | None:
+        return await (await self._get_queue()).get_job(job_id)
+
     async def close(self) -> None:
         if self._queue is not None:
             await self._queue.close()

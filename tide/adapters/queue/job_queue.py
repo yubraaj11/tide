@@ -112,19 +112,25 @@ class ArqJobQueue(JobQueuePort):
         )
         mine = [r for r in results if r is not None and r.queue_name == self._queue_name]
         mine.sort(key=lambda r: r.finish_time, reverse=True)
-        return [
-            JobRecord(
-                job_id=r.job_id or "",
-                function=r.function,
-                state=JobState.SUCCEEDED if r.success else JobState.FAILED,
-                job_try=r.job_try,
-                enqueue_time=r.enqueue_time,
-                finish_time=r.finish_time,
-                result=repr(r.result) if r.success else None,
-                error=None if r.success else repr(r.result),
-            )
-            for r in mine[:limit]
-        ]
+        return [_result_record(r) for r in mine[:limit]]
+
+    async def get_job(self, job_id: str) -> JobRecord | None:
+        job = Job(job_id, self._pool, _queue_name=self._queue_name)
+        status = await job.status()
+        if status is JobStatus.complete:
+            result = await job.result_info()
+            return _result_record(result) if result is not None else None
+        info = await job.info()
+        if info is None:
+            return None
+        return JobRecord(
+            job_id=job_id,
+            function=info.function,
+            state=_STATE_MAP[status],
+            job_try=info.job_try,
+            enqueue_time=info.enqueue_time,
+            scheduled_at=datetime.fromtimestamp(info.score / 1000, tz=UTC) if info.score else None,
+        )
 
     async def health(self) -> str | None:
         raw = await self._pool.get(self._queue_name + ":health-check")
@@ -136,3 +142,16 @@ class ArqJobQueue(JobQueuePort):
 
 def _decode(value: bytes | str) -> str:
     return value.decode() if isinstance(value, bytes) else value
+
+
+def _result_record(r: JobResult) -> JobRecord:
+    return JobRecord(
+        job_id=r.job_id or "",
+        function=r.function,
+        state=JobState.SUCCEEDED if r.success else JobState.FAILED,
+        job_try=r.job_try,
+        enqueue_time=r.enqueue_time,
+        finish_time=r.finish_time,
+        result=repr(r.result) if r.success else None,
+        error=None if r.success else repr(r.result),
+    )

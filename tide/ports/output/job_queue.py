@@ -48,6 +48,10 @@ class JobQueuePort(Protocol):
         """Return up to `limit` stored results of finished jobs, newest first."""
         ...
 
+    async def get_job(self, job_id: str) -> JobRecord | None:
+        """Return the full record of one job (waiting, running or finished), or None if unknown."""
+        ...
+
     async def health(self) -> str | None:
         """Return the worker's last health-check line, or None if absent."""
         ...
