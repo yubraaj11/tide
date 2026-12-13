@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security vulnerability
+    url: https://github.com/yubraaj11/tide/security/advisories/new
+    about: Please report security issues privately.
+  - name: Documentation
+    url: https://yubraaj11.github.io/tide/
+    about: Check the docs and FAQ first.

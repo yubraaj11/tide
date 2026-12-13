@@ -1,0 +1,28 @@
+name: Bug report
+description: Something in Tide doesn't work as documented
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what happened instead.
+    validations: { required: true }
+  - type: textarea
+    id: repro
+    attributes:
+      label: Minimal reproduction
+      description: The smallest task definition and enqueue call that shows the problem.
+      render: python
+    validations: { required: true }
+  - type: textarea
+    id: logs
+    attributes:
+      label: Worker / API logs
+      render: text
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      placeholder: "tide-jobs 0.1.0, Python 3.12, Redis 7.2, arq 0.28"
+    validations: { required: true }

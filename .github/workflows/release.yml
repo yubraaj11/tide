@@ -1,0 +1,69 @@
+# Publishes to PyPI with trusted publishing (OIDC): no API token is stored.
+#
+#   PyPI:     push a tag that matches pyproject's version, e.g.  git tag v0.1.0 && git push origin v0.1.0
+#   TestPyPI: run this workflow manually (Actions > Release > Run workflow)
+#
+# One-time setup is described in CONTRIBUTING.md ("Releasing").
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+
+      - name: Check tag matches package version
+        if: github.ref_type == 'tag'
+        run: |
+          version="$(uv version --short)"
+          if [ "v${version}" != "${GITHUB_REF_NAME}" ]; then
+            echo "Tag ${GITHUB_REF_NAME} does not match pyproject version ${version}" >&2
+            exit 1
+          fi
+
+      - run: uv build
+      - run: uvx twine check --strict dist/*
+
+      - name: Smoke-test the wheel
+        run: uv run --isolated --no-project --with "$(ls dist/*.whl)[api]" python -c "import tide, tide.adapters.api.dashboard; print(tide.__all__)"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/
+
+  publish-pypi:
+    if: github.ref_type == 'tag'
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/project/tide-jobs/
+    permissions:
+      id-token: write   # trusted publishing
+    steps:
+      - uses: astral-sh/setup-uv@v6
+      - uses: actions/download-artifact@v4
+        with: { name: dist, path: dist/ }
+      - run: uv publish --trusted-publishing always
+
+  publish-testpypi:
+    if: github.event_name == 'workflow_dispatch'
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: testpypi
+      url: https://test.pypi.org/project/tide-jobs/
+    permissions:
+      id-token: write
+    steps:
+      - uses: astral-sh/setup-uv@v6
+      - uses: actions/download-artifact@v4
+        with: { name: dist, path: dist/ }
+      - run: uv publish --trusted-publishing always --publish-url https://test.pypi.org/legacy/
