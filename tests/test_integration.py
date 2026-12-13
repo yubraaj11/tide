@@ -142,6 +142,25 @@ async def test_recent_results_lists_newest_first(tide):
     assert len(await tide.recent_results(limit=1)) == 1
 
 
+async def test_get_job_follows_a_job_from_queued_to_finished(tide):
+    @tide.task
+    async def add(ctx, a, b):
+        return a + b
+
+    assert await tide.get_job("nope") is None
+
+    job_id = await tide.enqueue(add, 1, 2)
+    waiting = await tide.get_job(job_id)
+    assert (waiting.state, waiting.function, waiting.result) == (JobState.QUEUED, "add", None)
+    assert waiting.scheduled_at is not None and waiting.finish_time is None
+
+    await run_worker_until_idle(tide)
+
+    done = await tide.get_job(job_id)
+    assert (done.state, done.function, done.job_try, done.result) == (JobState.SUCCEEDED, "add", 1, "3")
+    assert done.finish_time is not None
+
+
 async def test_http_monitoring_and_dashboard(tide):
     @tide.task
     async def hello(ctx):
@@ -165,3 +184,6 @@ async def test_http_monitoring_and_dashboard(tide):
         page = await client.get("/tide")
         assert page.status_code == 200
         assert job_id in page.text
+        assert job_id in (await client.get("/tide/live")).text
+        detail = (await client.get("/tide/job/live", params={"job_id": job_id})).text
+        assert "succeeded" in detail and "&#x27;hello&#x27;" in detail

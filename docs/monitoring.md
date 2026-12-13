@@ -14,6 +14,7 @@ Tide has three monitoring surfaces. The two HTTP ones need the `api` extra (`uv 
 await tide.stats()                  # {"queued": 4, "deferred": 1, "in_progress": 2}
 await tide.health()                 # worker heartbeat line, or None
 await tide.get_status(job_id)       # JobInfo
+await tide.get_job(job_id)          # JobRecord (function, tries, times, result), or None
 await tide.queued_jobs(limit=50)    # list[JobRecord], soonest first
 await tide.recent_results(limit=50) # list[JobRecord], newest first
 ```
@@ -53,12 +54,14 @@ from tide.adapters.api.dashboard import create_dashboard_router
 app.include_router(create_dashboard_router(tide))           # -> GET /tide
 ```
 
-The dashboard is a single server-rendered page with no JavaScript and no extra dependencies. It refreshes itself every 5 seconds and shows:
+The dashboard is plain server-rendered HTML with a few lines of inline JavaScript and no extra dependencies. It shows:
 
 - counters for queued, in progress, and deferred jobs, plus whether a worker is online
 - the waiting jobs, with function, enqueue time, scheduled time, and attempt
 - recent results, with outcome, finish time, attempts, and a truncated result or error
-- a job-id lookup at `/tide/job?job_id=...`
+- a detail view for each job at `/tide/job?job_id=...`: state, function, attempt, enqueue/scheduled/finish times, and the full result or error. Every job id in the tables links to it, and the header has a lookup box.
+
+**Live updates.** Every `refresh_seconds` (default 5), each page fetches just its changing part (`/tide/live`, or `/tide/job/live?job_id=...` for a job) and swaps it in place, so the scroll position stays put. Counters and rows that changed since the previous poll flash yellow, so you can watch a job move from *waiting* to *recent results*, or a counter tick up. The header shows when the page last updated, with a **Pause** button. Polling skips hidden tabs, and if the API is unreachable the header says so and keeps retrying. Without JavaScript, the page falls back to a full reload every `refresh_seconds`.
 
 Options: `create_dashboard_router(tide, prefix="/tide", limit=50, refresh_seconds=5)`.
 
