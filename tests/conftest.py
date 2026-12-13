@@ -15,6 +15,7 @@ import pytest
 from arq.connections import RedisSettings
 from arq.worker import create_worker
 from redis.asyncio import Redis
+from redis.exceptions import RedisError
 
 from tide import Tide
 
@@ -30,7 +31,7 @@ async def _check_redis() -> str:
         if await client.dbsize():
             return f"test database {REDIS_URL} is not empty; refusing to flush it"
         return ""
-    except Exception as exc:  # unreachable, auth error, ...
+    except (RedisError, OSError, TimeoutError) as exc:  # unreachable, auth error, slow to answer
         return f"Redis not available at {REDIS_URL}: {exc!r}"
     finally:
         await client.aclose()

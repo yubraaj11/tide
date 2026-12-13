@@ -13,4 +13,4 @@ from tide.adapters.queue.retries import continue_with, with_retries
 from tide.app import Tide
 from tide.domain.models.jobs import JobInfo, JobRecord, JobState
 
-__all__ = ["Tide", "continue_with", "with_retries", "JobInfo", "JobRecord", "JobState"]
+__all__ = ["JobInfo", "JobRecord", "JobState", "Tide", "continue_with", "with_retries"]
