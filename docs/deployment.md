@@ -1,3 +1,7 @@
+---
+description: "Deploy Tide workers with Docker, Docker Compose and Kubernetes: graceful shutdown on SIGTERM, memory guard against OOM kills, sizing and a production checklist."
+---
+
 # Deployment and OOM resilience
 
 ## One image, two roles

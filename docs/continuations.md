@@ -1,3 +1,7 @@
+---
+description: "Chain Python background jobs with Tide continuations: run a follow-up job only after the previous one succeeds."
+---
+
 # Continuations
 
 A continuation is a job that should run only after another job succeeds. In Hangfire this is `ContinueJobWith`. In Tide, call `continue_with` as the last step of the parent task:

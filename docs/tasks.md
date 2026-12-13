@@ -1,3 +1,7 @@
+---
+description: "Define Tide tasks with @tide.task, enqueue them by reference or by name, schedule with delay or run_at, deduplicate with job ids, and write idempotent handlers."
+---
+
 # Tasks and enqueuing
 
 ## Defining tasks

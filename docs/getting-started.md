@@ -1,3 +1,7 @@
+---
+description: "Install tide-jobs with uv or pip, define an async task, run a worker and enqueue your first background job with Redis in a few minutes."
+---
+
 # Getting started
 
 ## Requirements

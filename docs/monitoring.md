@@ -1,3 +1,7 @@
+---
+description: "Monitor Tide job queues with Python APIs, FastAPI JSON endpoints and a live-updating HTML dashboard showing queued, running and finished jobs."
+---
+
 # Monitoring and dashboard
 
 Tide has three monitoring surfaces. The two HTTP ones need the `api` extra (`uv add "tide-jobs[api]"`).

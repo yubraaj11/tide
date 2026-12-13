@@ -1,3 +1,7 @@
+---
+description: "Enqueue Tide background jobs from FastAPI, plain asyncio scripts or any other Python framework, and run workers alongside your microservices."
+---
+
 # Integrating with your service
 
 ## The one rule

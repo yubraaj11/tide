@@ -1,3 +1,7 @@
+---
+description: "Configure Tide in code or with environment variables: Redis connection, queue name, concurrency, job timeouts, memory limit and graceful shutdown."
+---
+
 # Configuration
 
 There are two ways to configure a `Tide` instance, and you can combine them.

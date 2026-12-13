@@ -1,3 +1,7 @@
+---
+description: "How Tide is built: a ports-and-adapters design around arq and Redis, and how jobs flow from producers to workers."
+---
+
 # Architecture
 
 ```
