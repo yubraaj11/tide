@@ -1,12 +1,13 @@
-"""Example FastAPI app: enqueues jobs and exposes monitoring.
+"""Example FastAPI app: enqueues jobs and exposes monitoring + the dashboard.
 
-Run: uvicorn tide.example.api:app
+Run: uv run uvicorn tide.example.api:app
 """
 
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
+from tide.adapters.api.dashboard import create_dashboard_router
 from tide.adapters.api.monitoring import create_monitoring_router
 from tide.core.logging_config import setup_logging
 from tide.example.app import send_welcome_email, tide
@@ -23,7 +24,8 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="Tide example", lifespan=lifespan)
-app.include_router(create_monitoring_router(tide))
+app.include_router(create_monitoring_router(tide))   # JSON: /jobs/health, /jobs/stats, /jobs/{id}
+app.include_router(create_dashboard_router(tide))    # HTML: /tide
 
 
 @app.get("/healthz")
