@@ -15,8 +15,8 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
 
       - name: Check tag matches package version
         if: github.ref_type == 'tag'
@@ -33,7 +33,7 @@ jobs:
       - name: Smoke-test the wheel
         run: uv run --isolated --no-project --with "$(ls dist/*.whl)[api]" python -c "import tide, tide.adapters.api.dashboard; print(tide.__all__)"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: dist
           path: dist/
@@ -48,8 +48,8 @@ jobs:
     permissions:
       id-token: write   # trusted publishing
     steps:
-      - uses: astral-sh/setup-uv@v6
-      - uses: actions/download-artifact@v4
+      - uses: astral-sh/setup-uv@v7
+      - uses: actions/download-artifact@v8
         with: { name: dist, path: dist/ }
       - run: uv publish --trusted-publishing always
 
@@ -63,7 +63,7 @@ jobs:
     permissions:
       id-token: write
     steps:
-      - uses: astral-sh/setup-uv@v6
-      - uses: actions/download-artifact@v4
+      - uses: astral-sh/setup-uv@v7
+      - uses: actions/download-artifact@v8
         with: { name: dist, path: dist/ }
       - run: uv publish --trusted-publishing always --publish-url https://test.pypi.org/legacy/

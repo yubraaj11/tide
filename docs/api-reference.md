@@ -44,6 +44,7 @@ Builds an instance from the `REDIS_*` and `WORKER_*` environment variables. Keyw
 |---|---|
 | `enqueue(task, *args, job_id=None, delay=None, run_at=None, **kwargs)` | Job id, or `None` if deduplicated. `task` is a registered function or a name. Raises `TypeError` for an unregistered callable. |
 | `get_status(job_id)` | `JobInfo` |
+| `get_job(job_id)` | `JobRecord` with function, attempt, times, and result or error; `None` if the job is unknown or its result expired |
 | `stats()` | `{"queued": int, "deferred": int, "in_progress": int}` |
 | `health()` | The worker's last health line, or `None` |
 | `queued_jobs(limit=50)` | `list[JobRecord]`, soonest first |
@@ -95,4 +96,4 @@ Adds `GET {prefix}/health`, `GET {prefix}/stats`, and `GET {prefix}/{job_id}`.
 
 ### `create_dashboard_router(tide, *, prefix="/tide", limit=50, refresh_seconds=5) -> APIRouter`
 
-Adds `GET {prefix}` (the dashboard) and `GET {prefix}/job?job_id=` (the job detail page). Both are left out of the OpenAPI schema.
+Adds `GET {prefix}` (the dashboard) and `GET {prefix}/job?job_id=` (the job detail page), plus the HTML fragments they poll for live updates: `GET {prefix}/live` and `GET {prefix}/job/live?job_id=`. `refresh_seconds` is the poll interval. All routes are left out of the OpenAPI schema.

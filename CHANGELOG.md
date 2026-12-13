@@ -2,7 +2,14 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/).
 
-## [0.1.0] - Unreleased
+## [Unreleased]
+
+### Added
+- `Tide.get_job(job_id)`: the full `JobRecord` of one job (waiting, running or finished).
+- Dashboard live updates: pages refresh their data in place every `refresh_seconds`, highlight changed counters and rows, and have a pause button. Without JavaScript they fall back to a full reload.
+- Dashboard job detail view now shows function, attempt, enqueue/scheduled/finish times, and the full result or error, and updates live.
+
+## [0.1.0] - 2026-12-13
 
 First public release.
 

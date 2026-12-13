@@ -23,7 +23,7 @@ configuration. Define it once in a module, import it from both your producer
 import logging
 from collections.abc import Awaitable, Callable
 from datetime import datetime
-from typing import Any
+from typing import Any, Self
 
 from arq import create_pool
 from arq import cron as arq_cron
@@ -201,12 +201,15 @@ class Tide:
     async def recent_results(self, limit: int = 50) -> list[JobRecord]:
         return await (await self._get_queue()).recent_results(limit)
 
+    async def get_job(self, job_id: str) -> JobRecord | None:
+        return await (await self._get_queue()).get_job(job_id)
+
     async def close(self) -> None:
         if self._queue is not None:
             await self._queue.close()
             self._queue = None
 
-    async def __aenter__(self) -> "Tide":
+    async def __aenter__(self) -> Self:
         await self.connect()
         return self
 

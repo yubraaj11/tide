@@ -5,7 +5,7 @@ from datetime import UTC, datetime
 import httpx
 from fastapi import FastAPI
 
-from tide import JobInfo, JobRecord, JobState
+from tide import JobRecord, JobState
 from tide.adapters.api.dashboard import create_dashboard_router
 
 NOW = datetime(2026, 1, 2, 3, 4, 5, tzinfo=UTC)
@@ -30,10 +30,12 @@ class StubTide:
             JobRecord("r 2/x", "bad_task", JobState.FAILED, 5, NOW, finish_time=NOW, error="ValueError('<b>')"),
         ]
 
-    async def get_status(self, job_id):
+    async def get_job(self, job_id):
         if job_id == "missing":
-            return JobInfo(job_id, JobState.NOT_FOUND)
-        return JobInfo(job_id, JobState.FAILED, error="RuntimeError('<img>')")
+            return None
+        return JobRecord(
+            job_id, "bad<task>", JobState.FAILED, 2, NOW, finish_time=NOW, error="RuntimeError('<img>')"
+        )
 
 
 def _client(stub) -> httpx.AsyncClient:
@@ -53,7 +55,17 @@ async def test_index_renders_stats_tables_and_escapes():
     assert "send&lt;script&gt;" in html and "send<script>" not in html
     assert "ValueError(&#x27;&lt;b&gt;&#x27;)" in html
     assert 'href="/tide/job?job_id=r%202/x"' in html  # job ids are URL-quoted in links
-    assert 'http-equiv="refresh"' in html
+    assert 'data-src="/tide/live"' in html and "setInterval(tick,5000)" in html
+    assert '<noscript><meta http-equiv="refresh" content="5"></noscript>' in html
+    assert 'data-key="tile:queued"' in html and 'data-key="r:r 2/x"' in html
+
+
+async def test_live_fragment_is_just_the_changing_part():
+    async with _client(StubTide()) as client:
+        resp = await client.get("/tide/live")
+    assert resp.status_code == 200
+    assert "<b>3</b><span>queued</span>" in resp.text and "send&lt;script&gt;" in resp.text
+    assert "<html" not in resp.text and "<script>" not in resp.text
 
 
 async def test_index_without_worker_signal():
@@ -68,6 +80,16 @@ async def test_job_detail_escapes_error():
     assert resp.status_code == 200
     assert "x&lt;1&gt;" in resp.text
     assert "RuntimeError(&#x27;&lt;img&gt;&#x27;)" in resp.text
+    assert "bad&lt;task&gt;" in resp.text and "<dd data-key=\"f:Try\">2</dd>" in resp.text
+    assert 'data-src="/tide/job/live?job_id=x%3C1%3E"' in resp.text
+
+
+async def test_job_detail_live_and_not_found():
+    async with _client(StubTide()) as client:
+        live = await client.get("/tide/job/live", params={"job_id": "x"})
+        missing = await client.get("/tide/job/live", params={"job_id": "missing"})
+    assert "<dl>" in live.text and "<html" not in live.text
+    assert "not_found" in missing.text and "No job with this id" in missing.text
 
 
 async def test_job_detail_requires_id():
