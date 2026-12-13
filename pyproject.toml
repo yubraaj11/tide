@@ -1,9 +1,27 @@
 [project]
-name = "tide"
+name = "tide-jobs"
 version = "0.1.0"
 description = "Durable, OOM-resilient background job processing on arq + Redis"
 readme = "README.md"
-requires-python = ">=3.14"
+requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "yubraaj11" }]
+keywords = ["background-jobs", "task-queue", "arq", "redis", "asyncio", "hangfire", "worker"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Framework :: AsyncIO",
+    "Framework :: FastAPI",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: System :: Distributed Computing",
+    "Typing :: Typed",
+]
 dependencies = [
     "arq>=0.28.0",
     "colorlog>=6.10.1",
@@ -11,22 +29,47 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-# FastAPI integration (monitoring router) and the example app.
+# FastAPI integration (monitoring router, dashboard) and the example app.
 api = [
     "fastapi>=0.137.1",
     "uvicorn>=0.49.0",
 ]
 
+[project.urls]
+Homepage = "https://github.com/yubraaj11/tide"
+Documentation = "https://yubraaj11.github.io/tide/"
+Source = "https://github.com/yubraaj11/tide"
+Issues = "https://github.com/yubraaj11/tide/issues"
+Changelog = "https://github.com/yubraaj11/tide/blob/dev/CHANGELOG.md"
+
 [build-system]
-requires = ["hatchling"]
+requires = ["hatchling>=1.27"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
 packages = ["tide"]
+
+[tool.hatch.build.targets.sdist]
+include = ["tide", "tests", "README.md", "LICENSE", "CHANGELOG.md", "pyproject.toml"]
 
 [dependency-groups]
 dev = [
     "ruff>=0.15.17",
     "fastapi>=0.137.1",
     "uvicorn>=0.49.0",
+    "httpx>=0.28",
+    "pytest>=8.3",
+    "pytest-asyncio>=0.25",
 ]
+docs = [
+    "mkdocs-material>=9.6",
+]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 110
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
