@@ -3,7 +3,9 @@ site_description: Durable, OOM-resilient background jobs for Python microservice
 site_url: https://yubraaj11.github.io/tide/
 repo_url: https://github.com/yubraaj11/tide
 repo_name: yubraaj11/tide
-edit_uri: edit/dev/docs/
+edit_uri: edit/main/docs/
+site_author: yubraaj11
+copyright: Copyright &copy; 2026 yubraaj11 &middot; MIT License
 
 theme:
   name: material
@@ -30,6 +32,15 @@ markdown_extensions:
   - pymdownx.inlinehilite
   - tables
   - toc: { permalink: true }
+
+extra:
+  social:
+    - icon: fontawesome/brands/github
+      link: https://github.com/yubraaj11/tide
+      name: Tide on GitHub
+    - icon: fontawesome/brands/python
+      link: https://pypi.org/project/tide-jobs/
+      name: tide-jobs on PyPI
 
 nav:
   - Home: index.md

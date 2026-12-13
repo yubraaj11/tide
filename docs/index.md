@@ -1,3 +1,8 @@
+---
+title: "Durable background jobs for Python microservices"
+description: "Tide is a Hangfire-style background job library for Python microservices, built on arq and Redis: durable jobs, retries with backoff, cron, continuations, OOM-resilient workers and a live dashboard."
+---
+
 # Tide
 
 **Tide is a library for durable background jobs in Python microservices.** It is built on [arq](https://arq-docs.helpmanual.io/) and Redis and borrows Hangfire's ideas.

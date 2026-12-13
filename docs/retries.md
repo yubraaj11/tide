@@ -1,3 +1,7 @@
+---
+description: "How Tide retries failed background jobs: exponential backoff with jitter, max_tries, explicit Retry, and why job timeouts are final failures."
+---
+
 # Retries
 
 On its own, arq treats any exception from a task as a final failure. `@tide.task` changes that. It wraps your function so that an exception becomes a retry with exponential backoff, until the task runs out of attempts.

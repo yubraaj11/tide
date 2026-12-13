@@ -1,3 +1,7 @@
+---
+description: "Schedule recurring Python jobs with Tide's @tide.cron: cron fields, time zones, result retention and common pitfalls such as unset minutes."
+---
+
 # Recurring (cron) jobs
 
 ```python

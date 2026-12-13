@@ -1,3 +1,7 @@
+---
+description: "Reference for Tide's public Python API: the Tide class, task and cron decorators, producer methods, JobInfo, JobRecord, JobState and FastAPI routers."
+---
+
 # API reference
 
 ```python

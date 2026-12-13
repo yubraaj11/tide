@@ -1,3 +1,7 @@
+---
+description: "Frequently asked questions about Tide: how it maps to Hangfire, why arq, at-least-once delivery, sync apps and tasks, cancelling jobs, and jobs stuck in queued or not_found."
+---
+
 # FAQ
 
 ## How does Tide map to Hangfire?
