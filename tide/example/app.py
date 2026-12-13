@@ -1,6 +1,6 @@
 """Example Tide app: the shared instance, tasks, and worker entrypoint.
 
-Imported by both the worker (`arq tide.example.app.WorkerSettings`) and the API
+Imported by both the worker (`uv run arq tide.example.app.WorkerSettings`) and the API
 (`tide.example.api`). Replace the task bodies with real work.
 """
 
@@ -9,20 +9,11 @@ import logging
 from typing import Any
 
 from tide import Tide, continue_with
-from tide.core.config import settings
-from tide.adapters.queue.redis_settings import build_redis_settings
 
 logger = logging.getLogger(__name__)
 
-tide = Tide(
-    redis_settings=build_redis_settings(settings),
-    max_jobs=settings.worker_max_jobs,
-    job_timeout=settings.worker_job_timeout,
-    max_tries=settings.worker_max_tries,
-    queue_read_limit=settings.worker_queue_read_limit,
-    keep_result=settings.worker_keep_result,
-    memory_limit_mb=settings.worker_memory_limit_mb,
-)
+# Configured from REDIS_* / WORKER_* environment variables (see .env_example).
+tide = Tide.from_env()
 
 
 # Fire-and-forget with automatic retries + exponential backoff.
@@ -56,5 +47,5 @@ async def nightly_cleanup(ctx: dict[str, Any]) -> None:
     await asyncio.sleep(0.1)
 
 
-# Worker entrypoint: arq tide.example.app.WorkerSettings
+# Worker entrypoint: uv run arq tide.example.app.WorkerSettings
 WorkerSettings = tide.worker_settings()

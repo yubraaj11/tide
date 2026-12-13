@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+from datetime import datetime
 from enum import Enum
 
 
@@ -24,3 +25,18 @@ class JobInfo:
     state: JobState
     result: str | None = None   # repr of the return value on success
     error: str | None = None    # repr of the exception on failure
+
+
+@dataclass(frozen=True)
+class JobRecord:
+    """A row in a job listing (queued jobs or stored results), for dashboards."""
+
+    job_id: str
+    function: str
+    state: JobState
+    job_try: int | None = None
+    enqueue_time: datetime | None = None
+    scheduled_at: datetime | None = None  # when a queued job becomes runnable
+    finish_time: datetime | None = None   # when a finished job completed
+    result: str | None = None
+    error: str | None = None

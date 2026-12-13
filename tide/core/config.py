@@ -29,6 +29,11 @@ class Settings:
     # it. Set BELOW the k8s memory limit (leave headroom). 0 disables the guard.
     worker_memory_limit_mb: int = 0
 
+    # Graceful shutdown: on SIGTERM (a deploy, scale-down, or the memory guard),
+    # stop fetching and give in-flight jobs this many seconds to finish before
+    # they are cancelled and re-queued. 0 cancels them immediately.
+    worker_shutdown_grace: int = 0
+
     @classmethod
     def from_env(cls) -> "Settings":
         def _int(name: str, default: int) -> int:
@@ -47,7 +52,5 @@ class Settings:
             worker_queue_read_limit=_int("WORKER_QUEUE_READ_LIMIT", cls.worker_queue_read_limit),
             worker_keep_result=_int("WORKER_KEEP_RESULT", cls.worker_keep_result),
             worker_memory_limit_mb=_int("WORKER_MEMORY_LIMIT_MB", cls.worker_memory_limit_mb),
+            worker_shutdown_grace=_int("WORKER_SHUTDOWN_GRACE", cls.worker_shutdown_grace),
         )
-
-
-settings = Settings.from_env()

@@ -32,8 +32,10 @@ from arq.worker import func
 
 from tide.adapters.queue.job_queue import ArqJobQueue
 from tide.adapters.queue.memory_guard import MemoryGuard
+from tide.adapters.queue.redis_settings import build_redis_settings
 from tide.adapters.queue.retries import with_retries
-from tide.domain.models.jobs import JobInfo
+from tide.core.config import Settings
+from tide.domain.models.jobs import JobInfo, JobRecord
 
 logger = logging.getLogger(__name__)
 
@@ -55,6 +57,7 @@ class Tide:
         queue_read_limit: int = 100,
         keep_result: int = 3600,
         memory_limit_mb: int = 0,
+        shutdown_grace: int = 0,
         queue_name: str = DEFAULT_QUEUE_NAME,
     ) -> None:
         if redis_settings is not None:
@@ -70,11 +73,33 @@ class Tide:
         self._queue_read_limit = queue_read_limit
         self._keep_result = keep_result
         self._memory_limit_mb = memory_limit_mb
+        self._shutdown_grace = shutdown_grace
         self._queue_name = queue_name
 
         self._functions: dict[str, Any] = {}
         self._cron_jobs: list[Any] = []
         self._queue: ArqJobQueue | None = None
+
+    @classmethod
+    def from_env(cls, **overrides: Any) -> "Tide":
+        """Build a Tide from environment variables (REDIS_*, WORKER_*).
+
+        Keyword arguments override the env-derived values, e.g.
+        `Tide.from_env(queue_name="emails")`. See `.env_example` for the list.
+        """
+        env = Settings.from_env()
+        options: dict[str, Any] = {
+            "redis_settings": build_redis_settings(env),
+            "max_jobs": env.worker_max_jobs,
+            "job_timeout": env.worker_job_timeout,
+            "max_tries": env.worker_max_tries,
+            "queue_read_limit": env.worker_queue_read_limit,
+            "keep_result": env.worker_keep_result,
+            "memory_limit_mb": env.worker_memory_limit_mb,
+            "shutdown_grace": env.worker_shutdown_grace,
+        }
+        options.update(overrides)
+        return cls(**options)
 
     # ---- task registration ----------------------------------------------
 
@@ -170,6 +195,12 @@ class Tide:
     async def health(self) -> str | None:
         return await (await self._get_queue()).health()
 
+    async def queued_jobs(self, limit: int = 50) -> list[JobRecord]:
+        return await (await self._get_queue()).queued_jobs(limit)
+
+    async def recent_results(self, limit: int = 50) -> list[JobRecord]:
+        return await (await self._get_queue()).recent_results(limit)
+
     async def close(self) -> None:
         if self._queue is not None:
             await self._queue.close()
@@ -208,7 +239,7 @@ class Tide:
             )
 
         async def on_shutdown(ctx: dict[str, Any]) -> None:
-            logger.info("tide worker shutting down; in-flight jobs are re-queued")
+            logger.info("tide worker stopped")
 
         async def after_job_end(ctx: dict[str, Any]) -> None:
             guard.check()  # OOM resilience: recycle before the kernel kills us
@@ -232,5 +263,8 @@ class Tide:
                 "queue_read_limit": self._queue_read_limit,
                 "keep_result": self._keep_result,
                 "health_check_interval": 30,
+                # On SIGTERM, let in-flight jobs finish for this long before
+                # cancelling (and re-queuing) them. 0 = cancel immediately.
+                "job_completion_wait": self._shutdown_grace,
             },
         )

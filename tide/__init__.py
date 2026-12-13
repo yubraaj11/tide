@@ -2,7 +2,7 @@
 
 Public API:
 
-    from tide import Tide, continue_with, with_retries, JobInfo, JobState
+    from tide import Tide, continue_with, with_retries, JobInfo, JobRecord, JobState
 
 FastAPI integration is opt-in (requires fastapi) and imported separately:
 
@@ -11,6 +11,6 @@ FastAPI integration is opt-in (requires fastapi) and imported separately:
 
 from tide.adapters.queue.retries import continue_with, with_retries
 from tide.app import Tide
-from tide.domain.models.jobs import JobInfo, JobState
+from tide.domain.models.jobs import JobInfo, JobRecord, JobState
 
-__all__ = ["Tide", "continue_with", "with_retries", "JobInfo", "JobState"]
+__all__ = ["Tide", "continue_with", "with_retries", "JobInfo", "JobRecord", "JobState"]

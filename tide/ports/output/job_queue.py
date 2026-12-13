@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Any, Protocol, runtime_checkable
 
-from tide.domain.models.jobs import JobInfo
+from tide.domain.models.jobs import JobInfo, JobRecord
 
 
 @runtime_checkable
@@ -37,7 +37,15 @@ class JobQueuePort(Protocol):
         ...
 
     async def stats(self) -> dict[str, int]:
-        """Return queue counters (e.g. queued/deferred) for monitoring."""
+        """Return queue counters (queued / deferred / in_progress) for monitoring."""
+        ...
+
+    async def queued_jobs(self, limit: int = 50) -> list[JobRecord]:
+        """Return up to `limit` jobs waiting in the queue, soonest first."""
+        ...
+
+    async def recent_results(self, limit: int = 50) -> list[JobRecord]:
+        """Return up to `limit` stored results of finished jobs, newest first."""
         ...
 
     async def health(self) -> str | None:
