@@ -123,6 +123,23 @@ async def test_stats_and_queued_jobs(tide):
     assert records["now-1"].function == "noop"
 
 
+async def test_job_enqueued_in_the_same_millisecond_counts_as_queued(tide, monkeypatch):
+    # arq stamps jobs with round(now_ms); a job enqueued in the second half of
+    # the current millisecond must still count as due, not deferred.
+    frozen = 1_800_000_000.0006  # 0.6 ms past a millisecond boundary
+    monkeypatch.setattr("arq.utils.time", lambda: frozen)
+    monkeypatch.setattr("time.time", lambda: frozen)
+
+    @tide.task
+    async def noop(ctx):
+        return None
+
+    await tide.enqueue(noop, job_id="same-ms")
+
+    assert await tide.stats() == {"queued": 1, "deferred": 0, "in_progress": 0}
+    assert [r.state for r in await tide.queued_jobs()] == [JobState.QUEUED]
+
+
 async def test_recent_results_lists_newest_first(tide):
     @tide.task(retries=False)
     async def maybe(ctx, ok):
