@@ -1,5 +1,5 @@
 ---
-description: "Frequently asked questions about Tide: how it maps to Hangfire, why arq, at-least-once delivery, sync apps and tasks, cancelling jobs, and jobs stuck in queued or not_found."
+description: "Frequently asked questions about Tide: how it maps to Hangfire, why arq, how it compares to Celery, at-least-once delivery, idempotency keys after a worker crash, sync apps and tasks, cancelling jobs, and jobs stuck in queued or not_found."
 ---
 
 # FAQ
@@ -27,9 +27,52 @@ arq is small, fully async, and Redis-native. It already handles delayed jobs, cr
 
 One caveat: arq's maintainers have put it in [maintenance-only mode](https://github.com/python-arq/arq/issues/510). It still works and gets fixes, but it isn't gaining features. Tide confines arq to `tide/adapters/queue/`, behind `JobQueuePort`, so swapping the backend later would touch only that layer and `Tide.worker_settings()`.
 
+## How does Tide compare to Celery?
+
+Celery is mature and does far more than Tide. Both run jobs in the background, but Tide's tasks are native `async def` coroutines on an asyncio event loop, which suits FastAPI and other asyncio services. Celery's tasks are regular functions run in worker processes or threads, so async code inside them needs a wrapper such as `asyncio.run()`.
+
+Tide's defaults favour durability: jobs survive worker crashes and retry with backoff without extra settings, where Celery needs `acks_late` and per-task retry options for the same behaviour. Tide also has a graceful SIGTERM drain and a [memory guard](deployment.md#oom-resilience) built in, and needs only Redis.
+
+Choose Celery if you need RabbitMQ or SQS, workflows such as chords and groups, rate limiting, a synchronous codebase, or years of production use. Tide is alpha, and arq is in maintenance-only mode (see above).
+
 ## Is a job guaranteed to run exactly once?
 
 No. Jobs run **at least once**. See [delivery guarantees](tasks.md#delivery-guarantees) and make handlers idempotent.
+
+## A worker died after calling an external API. Will the call happen twice?
+
+It can. The job isn't lost: when a worker picks up a job it takes a lock on it in Redis for the job timeout plus 10 seconds. If the worker dies before storing a result, the lock expires and another worker runs the job again. The crash counts as an attempt (see [retries](retries.md)), so leave some headroom in `max_tries`.
+
+Use `ctx["job_id"]` as the idempotency key. It stays the same on every attempt, including redelivery after a crash, while `ctx["job_try"]` goes up each time:
+
+```python
+@tide.task(max_tries=5)
+async def charge_order(ctx, order_id: str, amount_cents: int) -> str:
+    resp = await http.post(
+        "https://payments.example.com/v1/charges",
+        json={"order_id": order_id, "amount": amount_cents},
+        headers={"Idempotency-Key": ctx["job_id"]},  # same on every attempt
+    )
+    resp.raise_for_status()
+    return resp.json()["charge_id"]
+```
+
+Enqueue it with a job id based on your own data, so a duplicate request can't create a second job either:
+
+```python
+await tide.enqueue(charge_order, order.id, order.total_cents, job_id=f"charge:{order.id}")
+```
+
+| Attempt | `job_id` | `job_try` | What happens |
+|---|---|---|---|
+| 1 | `charge:42` | 1 | The API charges the card, then the worker dies before storing the result |
+| | | | The lock expires after about `job_timeout` + 10 seconds |
+| 2 | `charge:42` | 2 | Same `Idempotency-Key`, so the provider returns the original charge instead of charging again |
+
+Two caveats:
+
+- The provider honours a key only for as long as it stores it (Stripe keeps keys for at least 24 hours), and Tide deduplicates by `job_id` only while the job or its stored result is still in Redis (`keep_result`).
+- If an API has no idempotency keys, record the outcome by `job_id` (or by your own id) in your database and check it at the start of the handler. A small gap remains between the call succeeding and the outcome being recorded, so prefer providers with idempotency keys when a duplicate really matters.
 
 ## Can I enqueue from a synchronous app?
 
