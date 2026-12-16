@@ -1,11 +1,11 @@
 import asyncio
-import time
 from datetime import UTC, datetime
 from typing import Any
 
 from arq.connections import ArqRedis
 from arq.constants import in_progress_key_prefix, result_key_prefix
 from arq.jobs import Job, JobResult, JobStatus
+from arq.utils import timestamp_ms
 
 from tide.domain.models.jobs import JobInfo, JobRecord, JobState
 from tide.ports.output.job_queue import JobQueuePort
@@ -59,7 +59,7 @@ class ArqJobQueue(JobQueuePort):
         return JobInfo(job_id, _STATE_MAP[status])
 
     async def stats(self) -> dict[str, int]:
-        now_ms = int(time.time() * 1000)
+        now_ms = timestamp_ms()  # arq's clock (rounded ms), so we agree with job scores
         due = await self._pool.zcount(self._queue_name, "-inf", now_ms)
         deferred = await self._pool.zcount(self._queue_name, f"({now_ms}", "+inf")
         # arq keeps a running job in the queue zset until it finishes, so jobs
@@ -79,7 +79,7 @@ class ArqJobQueue(JobQueuePort):
         return sum(score is not None for score in scores)
 
     async def queued_jobs(self, limit: int = 50) -> list[JobRecord]:
-        now_ms = int(time.time() * 1000)
+        now_ms = timestamp_ms()  # arq's clock (rounded ms), so we agree with job scores
         entries = await self._pool.zrange(self._queue_name, 0, limit - 1, withscores=True)
         jobs = [Job(_decode(job_id), self._pool, _queue_name=self._queue_name) for job_id, _ in entries]
         infos = await asyncio.gather(*(job.info() for job in jobs))
