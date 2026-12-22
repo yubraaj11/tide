@@ -4,6 +4,12 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+- New Tide logo and icons in the README, the documentation site (with a banner on its home page), and the dashboard (header and favicon).
+
+### Changed
+- The documentation site uses the Shadcn theme instead of Material.
+
 ### Fixed
 - `stats()` and `queued_jobs()` could count a job enqueued in the same millisecond as deferred instead of queued, because they truncated the current time while arq rounds it. They now use arq's own clock.
 

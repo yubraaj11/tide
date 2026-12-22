@@ -26,10 +26,26 @@ from tide.domain.models.jobs import JobRecord, JobState
 
 _MAX_CELL = 120  # characters of a result/error shown in a table cell
 
+# Brand mark, inlined so the dashboard stays a single response with no static files.
+_MARK = (
+    '<path d="M79 45A31 31 0 0 0 22 33" fill="none" stroke="currentColor" stroke-width="9" '
+    'stroke-linecap="round" stroke-linejoin="round"/>'
+    '<path d="M32.2 38.3L15.9 47.9L10.8 29.7Z" fill="currentColor" stroke="currentColor" '
+    'stroke-width="6" stroke-linejoin="round"/>'
+    '<path d="M6 68C20 54 34 54 48 68S76 82 90 68V78A12 12 0 0 1 78 90H18A12 12 0 0 1 6 78Z" '
+    'fill="currentColor"/>'
+)
+_LOGO = f'<svg viewBox="0 0 96 96" width="24" height="24" color="#74A9FF" aria-hidden="true">{_MARK}</svg>'
+_FAVICON = "data:image/svg+xml," + quote(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">'
+    '<rect width="96" height="96" rx="22" fill="#F3F1EA"/>'
+    f'<g color="#1F5FC4" transform="translate(13.4 12.4) scale(.72)">{_MARK}</g></svg>'
+)
+
 _CSS = """
 body{font:14px/1.45 system-ui,-apple-system,Segoe UI,sans-serif;margin:0;color:#1d2330;background:#f6f7f9}
 header{background:#123247;color:#fff;padding:14px 24px;display:flex;gap:24px;align-items:center}
-header h1{font-size:18px;margin:0;font-weight:600}
+header h1{font-size:18px;margin:0;font-weight:600;display:flex;gap:8px;align-items:center}
 header form{margin-left:auto;display:flex;gap:6px}
 header input{padding:5px 8px;border:0;border-radius:4px;min-width:260px}
 header button{padding:5px 12px;border:0;border-radius:4px;background:#3d8bd4;color:#fff;cursor:pointer}
@@ -139,8 +155,9 @@ def _page(prefix: str, static: str, live: str, live_src: str, refresh_seconds: i
     return (
         f'<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">'
         f'<noscript><meta http-equiv="refresh" content="{int(refresh_seconds)}"></noscript>'
+        f'<link rel="icon" href="{_FAVICON}">'
         f"<title>Tide dashboard</title><style>{_CSS}</style></head><body>"
-        f'<header><h1>Tide</h1><span id="status"></span><button id="pause" hidden>Pause</button>'
+        f'<header><h1>{_LOGO}Tide</h1><span id="status"></span><button id="pause" hidden>Pause</button>'
         f'<form action="{escape(prefix)}/job" method="get">'
         f'<input name="job_id" placeholder="Look up a job id" required>'
         f"<button>Find</button></form></header>{main}<script>{js}</script></body></html>"
