@@ -60,6 +60,13 @@ async def test_index_renders_stats_tables_and_escapes():
     assert 'data-key="tile:queued"' in html and 'data-key="r:r 2/x"' in html
 
 
+async def test_page_has_inline_logo_and_favicon():
+    async with _client(StubTide()) as client:
+        html = (await client.get("/tide")).text
+    assert '<link rel="icon" href="data:image/svg+xml,%3Csvg' in html
+    assert "<h1><svg" in html and "</svg>Tide</h1>" in html
+
+
 async def test_live_fragment_is_just_the_changing_part():
     async with _client(StubTide()) as client:
         resp = await client.get("/tide/live")

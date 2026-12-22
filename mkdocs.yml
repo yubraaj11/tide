@@ -8,38 +8,30 @@ site_author: yubraaj11
 copyright: Copyright &copy; 2026 yubraaj11 &middot; MIT License
 
 theme:
-  name: material
-  features:
-    - navigation.sections
-    - navigation.top
-    - content.code.copy
-    - search.highlight
-  palette:
-    - media: "(prefers-color-scheme: light)"
-      scheme: default
-      primary: blue grey
-      toggle: { icon: material/brightness-7, name: Dark mode }
-    - media: "(prefers-color-scheme: dark)"
-      scheme: slate
-      primary: blue grey
-      toggle: { icon: material/brightness-4, name: Light mode }
+  name: shadcn
+  custom_dir: docs_overrides
+  icon: assets/mark.svg
+  favicon: assets/favicon.png
+  accent: "#1F5FC4"
+
+extra_css:
+  - assets/brand.css
 
 markdown_extensions:
   - admonition
   - pymdownx.details
   - pymdownx.superfences
-  - pymdownx.highlight
+  - codehilite  # makes the theme load its Pygments styles
+  - pymdownx.highlight: { css_class: codehilite }  # the class the theme styles
   - pymdownx.inlinehilite
   - tables
   - toc: { permalink: true }
 
 extra:
   social:
-    - icon: fontawesome/brands/github
-      link: https://github.com/yubraaj11/tide
+    - link: https://github.com/yubraaj11/tide
       name: Tide on GitHub
-    - icon: fontawesome/brands/python
-      link: https://pypi.org/project/tide-jobs/
+    - link: https://pypi.org/project/tide-jobs/
       name: tide-jobs on PyPI
 
 nav:

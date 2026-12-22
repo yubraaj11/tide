@@ -1,4 +1,9 @@
-# 🌊 Tide
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/yubraaj11/tide/dev/assets/logo-dark.svg">
+    <img src="https://raw.githubusercontent.com/yubraaj11/tide/dev/assets/logo-light.svg" alt="Tide" width="264">
+  </picture>
+</h1>
 
 <p align="center">
   <a href="https://github.com/yubraaj11/tide/actions/workflows/ci.yml"><img src="https://github.com/yubraaj11/tide/actions/workflows/ci.yml/badge.svg" alt="CI"></a>

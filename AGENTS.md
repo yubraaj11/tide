@@ -46,6 +46,8 @@ tide/core/                       env Settings, logging config
 tide/example/                    runnable demo used by Dockerfile/compose/deploy
 tests/                           pytest (unit + Redis integration)
 docs/                            MkDocs site (nav in mkdocs.yml)
+docs_overrides/                  MkDocs theme template overrides
+assets/                          logos and icons (README links to them by raw URL)
 deploy/                          Kubernetes manifests
 ```
 
