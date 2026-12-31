@@ -1,10 +1,10 @@
 ---
-description: "Chain Python background jobs with Tide continuations: run a follow-up job only after the previous one succeeds."
+description: "Chain Python background jobs with tide-jobs continuations: run a follow-up job only after the previous one succeeds."
 ---
 
 # Continuations
 
-A continuation is a job that should run only after another job succeeds. In Hangfire this is `ContinueJobWith`. In Tide, call `continue_with` as the last step of the parent task:
+A continuation is a job that should run only after another job succeeds. In Hangfire this is `ContinueJobWith`. In tide-jobs, call `continue_with` as the last step of the parent task:
 
 ```python
 from tide import continue_with
@@ -40,4 +40,4 @@ for shard in range(8):
     await continue_with(ctx, "process_shard", batch_id, shard)
 ```
 
-Tide has no built-in fan-in ("run X when all shards finish"). Track completion yourself, for example with a Redis counter that each shard decrements, where the last shard enqueues X.
+tide-jobs has no built-in fan-in ("run X when all shards finish"). Track completion yourself, for example with a Redis counter that each shard decrements, where the last shard enqueues X.

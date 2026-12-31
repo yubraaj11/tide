@@ -4,9 +4,9 @@ from enum import Enum
 
 
 class JobState(str, Enum):
-    """Lifecycle of a job, mirroring arq's states plus an explicit failed state.
+    """Lifecycle of a job, mirroring streaQ's states plus an explicit failed state.
 
-    arq reports `complete` for both success and failure; we split that into
+    streaQ reports `done` for both success and failure; we split that into
     SUCCEEDED / FAILED using the stored result so callers see Hangfire-like
     states.
     """

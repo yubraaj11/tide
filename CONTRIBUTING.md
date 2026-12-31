@@ -1,4 +1,4 @@
-# Contributing to Tide
+# Contributing to tide-jobs
 
 Thanks for helping. Bug reports, docs fixes, and pull requests are all welcome. By taking part, you agree to the [Code of Conduct](CODE_OF_CONDUCT.md).
 
@@ -26,11 +26,11 @@ Commit `pyproject.toml` and `uv.lock` together.
 ## Making a change
 
 1. Open an issue first for anything bigger than a small fix, so we can agree on the approach.
-2. Create a branch from `dev`.
+2. Create a branch from `main`.
 3. Keep the diff focused. Match the existing style, and don't reformat code you aren't changing.
 4. Add or update tests. A bug fix should come with a test that fails without it.
 5. Update the docs page under `docs/` and add an entry under the unreleased section of `CHANGELOG.md`.
-6. Run the checks below, then open a pull request against `dev`.
+6. Run the checks below, then open a pull request against `main`.
 
 ## Checks (CI runs the same)
 
@@ -51,7 +51,7 @@ Preview the docs with `uv run --group docs mkdocs serve` (at <http://127.0.0.1:8
 See [docs/architecture.md](docs/architecture.md) and [AGENTS.md](AGENTS.md#layout-and-layering-rules). In short:
 
 - `domain` has no dependencies.
-- arq and Redis are imported only under `tide/adapters/`.
+- streaQ and Redis are imported only under `tide/adapters/`.
 - The core package must not import FastAPI.
 
 ## Releasing (maintainers)
@@ -72,7 +72,7 @@ No API token is stored anywhere. GitHub Actions proves its identity to PyPI over
 
 ```bash
 uv version --bump minor        # or patch / major; updates pyproject.toml
-# date the CHANGELOG entry, commit, merge to dev
+# date the CHANGELOG entry, commit, merge to main
 git tag "v$(uv version --short)"
 git push origin "v$(uv version --short)"
 ```

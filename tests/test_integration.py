@@ -1,17 +1,20 @@
-"""End-to-end against a real Redis and an in-process arq worker.
+"""End-to-end against a real Redis and an in-process streaQ worker.
 
 Skipped automatically when Redis is unavailable (see conftest.py).
 """
+
+import asyncio
+import threading
 
 import httpx
 import pytest
 from fastapi import FastAPI
 
-from tide import JobState, continue_with
+from tide import JobState, Retry, Tide, continue_with
 from tide.adapters.api.dashboard import create_dashboard_router
 from tide.adapters.api.monitoring import create_monitoring_router
 
-from .conftest import run_worker_until_idle
+from .conftest import REDIS_URL, run_worker_until_idle
 
 pytestmark = pytest.mark.usefixtures("redis_client")
 
@@ -124,10 +127,9 @@ async def test_stats_and_queued_jobs(tide):
 
 
 async def test_job_enqueued_in_the_same_millisecond_counts_as_queued(tide, monkeypatch):
-    # arq stamps jobs with round(now_ms); a job enqueued in the second half of
-    # the current millisecond must still count as due, not deferred.
+    # A job enqueued in the second half of the current millisecond must still
+    # count as due, not deferred.
     frozen = 1_800_000_000.0006  # 0.6 ms past a millisecond boundary
-    monkeypatch.setattr("arq.utils.time", lambda: frozen)
     monkeypatch.setattr("time.time", lambda: frozen)
 
     @tide.task
@@ -195,8 +197,8 @@ async def test_http_monitoring_and_dashboard(tide):
         assert status.json()["state"] == "succeeded"
         assert (await client.get("/jobs/does-not-exist")).status_code == 404
         assert (await client.get("/jobs/stats")).json() == {"queued": 0, "deferred": 0, "in_progress": 0}
-        # the burst worker deletes its health key on shutdown
-        assert (await client.get("/jobs/health")).status_code == 503
+        # the health line outlives the worker until its TTL runs out
+        assert (await client.get("/jobs/health")).status_code == 200
 
         page = await client.get("/tide")
         assert page.status_code == 200
@@ -204,3 +206,118 @@ async def test_http_monitoring_and_dashboard(tide):
         assert job_id in (await client.get("/tide/live")).text
         detail = (await client.get("/tide/job/live", params={"job_id": job_id})).text
         assert "succeeded" in detail and "&#x27;hello&#x27;" in detail
+
+
+async def test_explicit_retry_and_ctx(tide):
+    seen = []
+
+    @tide.task(retries=False, max_tries=3)
+    async def poll(ctx):
+        seen.append((ctx["job_id"], ctx["job_try"]))
+        if ctx["job_try"] == 1:
+            raise Retry(defer=0.01)
+
+    job_id = await tide.enqueue(poll)
+    await run_worker_until_idle(tide)
+    assert seen == [(job_id, 1), (job_id, 2)]
+
+
+async def test_timeout_is_a_final_failure(tide):
+    attempts = []
+
+    @tide.task(timeout=0.1, max_tries=3)
+    async def slow(ctx):
+        attempts.append(ctx["job_try"])
+        await asyncio.sleep(5)
+
+    job_id = await tide.enqueue(slow)
+    await run_worker_until_idle(tide)
+    info = await tide.get_status(job_id)
+    assert (attempts, info.state) == ([1], JobState.FAILED)
+    assert "TimeoutError" in info.error
+
+
+async def test_unpicklable_results_fail_the_job_but_not_the_worker(tide):
+    class Unpicklable(Exception):
+        def __init__(self):
+            self.lock = threading.Lock()
+
+    @tide.task
+    async def returns_lock(ctx):
+        return threading.Lock()
+
+    @tide.task(retries=False)
+    async def raises_lock(ctx):
+        raise Unpicklable
+
+    @tide.task
+    async def fine(ctx):
+        return 1
+
+    bad = [await tide.enqueue(returns_lock), await tide.enqueue(raises_lock)]
+    good = await tide.enqueue(fine, delay=1)
+    await run_worker_until_idle(tide)
+
+    for job_id in bad:
+        info = await tide.get_status(job_id)
+        assert info.state is JobState.FAILED
+        assert "unable to serialize result" in info.error
+    assert (await tide.get_status(good)).state is JobState.SUCCEEDED
+
+
+async def test_unknown_task_name_fails_the_job(tide):
+    @tide.task
+    async def known(ctx):
+        ...
+
+    job_id = await tide.enqueue("nope")
+    await run_worker_until_idle(tide)
+    info = await tide.get_status(job_id)
+    assert info.state is JobState.FAILED and "nope" in info.error
+
+
+async def test_connection_opened_in_one_task_can_be_closed_in_another(tide):
+    # lazily connected by concurrent requests, closed by app shutdown
+    ids = await asyncio.gather(*(asyncio.create_task(tide.enqueue("t")) for _ in range(5)))
+    assert len(set(ids)) == 5
+    assert (await tide.stats())["queued"] == 5
+    await asyncio.create_task(tide.close())
+
+
+async def test_cron_job_runs_with_ctx(tide):
+    ran = asyncio.Event()
+
+    @tide.cron(second=None)  # every second
+    async def tick(ctx):
+        assert ctx["job_try"] == 1
+        ran.set()
+
+    worker = asyncio.create_task(tide.worker_settings().run_async())
+    try:
+        await asyncio.wait_for(ran.wait(), timeout=5)
+    finally:
+        worker.cancel()
+        await asyncio.gather(worker, return_exceptions=True)
+
+
+async def test_outdated_cron_schedules_are_dropped_on_worker_start(tide):
+    async def job(ctx):
+        ...
+
+    def same_queue(**crons) -> Tide:
+        app = Tide(redis_dsn=REDIS_URL, queue_name=tide._queue_name)
+        for name, hour in crons.items():
+            app.cron(name=name, month=1, day=1, hour=hour, minute=0)(job)
+        return app
+
+    await run_worker_until_idle(tide_v1 := same_queue(removed=1, moved=2, kept=3))
+    await tide_v1.close()
+    before = {j.function: j.scheduled_at for j in await tide.queued_jobs()}
+    assert set(before) == {"removed", "moved", "kept"}
+
+    await run_worker_until_idle(tide_v2 := same_queue(moved=4, kept=3))
+    await tide_v2.close()
+    after = [(j.function, j.scheduled_at) for j in await tide.queued_jobs()]
+    assert len(after) == 2
+    assert dict(after)["kept"] == before["kept"]
+    assert dict(after)["moved"].astimezone().hour == 4

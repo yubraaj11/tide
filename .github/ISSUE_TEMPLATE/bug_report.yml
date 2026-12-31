@@ -1,5 +1,5 @@
 name: Bug report
-description: Something in Tide doesn't work as documented
+description: Something in tide-jobs doesn't work as documented
 labels: [bug]
 body:
   - type: textarea
@@ -24,5 +24,5 @@ body:
     id: versions
     attributes:
       label: Versions
-      placeholder: "tide-jobs 0.1.0, Python 3.12, Redis 7.2, arq 0.28"
+      placeholder: "tide-jobs 0.1.0, Python 3.12, Redis 7.2, streaq 8.0"
     validations: { required: true }

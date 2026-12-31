@@ -1,6 +1,6 @@
 """Example Tide app: the shared instance, tasks, and worker entrypoint.
 
-Imported by both the worker (`uv run arq tide.example.app.WorkerSettings`) and the API
+Imported by both the worker (`uv run streaq run tide.example.app:WorkerSettings`) and the API
 (`tide.example.api`). Replace the task bodies with real work.
 """
 
@@ -47,5 +47,5 @@ async def nightly_cleanup(ctx: dict[str, Any]) -> None:
     await asyncio.sleep(0.1)
 
 
-# Worker entrypoint: uv run arq tide.example.app.WorkerSettings
+# Worker entrypoint: uv run streaq run tide.example.app:WorkerSettings
 WorkerSettings = tide.worker_settings()

@@ -8,7 +8,7 @@ description: "Install tide-jobs with uv or pip, define an async task, run a work
 
 - [uv](https://docs.astral.sh/uv/getting-started/installation/) (`curl -LsSf https://astral.sh/uv/install.sh | sh`)
 - Python 3.11 or newer (`uv python install 3.12` if you don't have one)
-- A Redis server, version 6.2 or newer
+- A Redis server, version 7.0 or newer
 
 ## Install
 
@@ -48,7 +48,7 @@ open http://localhost:8000/tide                         # dashboard
 docker run -d --name redis -p 6379:6379 redis:7-alpine
 ```
 
-### 2. Define a Tide instance and a task
+### 2. Define a tide-jobs instance and a task
 
 Put these in one module that both the producer and the worker can import:
 
@@ -67,11 +67,11 @@ async def resize_image(ctx, image_id: int) -> str:
     ...
     return f"resized:{image_id}"
 
-# The worker entrypoint. arq imports this attribute.
+# The worker entrypoint. The streaQ CLI imports this attribute.
 WorkerSettings = tide.worker_settings()
 ```
 
-A task is an `async def` whose first argument is `ctx`, a dict that arq passes in. It holds `job_id`, `job_try` (starting at 1), `enqueue_time`, and `redis` (a connection pool). Any further arguments are your own.
+A task is an `async def` whose first argument is `ctx`, a dict that tide-jobs passes in. It holds `job_id`, `job_try` (starting at 1), and `redis` (the worker's [coredis](https://coredis.readthedocs.io/) client, which returns strings rather than bytes). Any further arguments are your own.
 
 !!! note "`worker_settings()` comes last"
     `worker_settings()` captures the tasks registered so far. Call it at the bottom of the module, after every `@tide.task` and `@tide.cron`.
@@ -79,7 +79,7 @@ A task is an `async def` whose first argument is `ctx`, a dict that arq passes i
 ### 3. Start a worker
 
 ```bash
-uv run arq myapp.jobs.WorkerSettings
+uv run streaq run myapp.jobs:WorkerSettings
 ```
 
 ### 4. Enqueue from anywhere

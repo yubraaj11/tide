@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-Tide is pre-1.0. Only the latest released version receives security fixes.
+tide-jobs is pre-1.0. Only the latest released version receives security fixes.
 
 ## Reporting a vulnerability
 
@@ -12,7 +12,7 @@ Include the affected version, a description, and steps to reproduce. You can exp
 
 ## Deployment security notes
 
-Some properties of Tide's design matter for how you deploy it. They are documented, not bugs:
+Some properties of tide-jobs's design matter for how you deploy it. They are documented, not bugs:
 
-- **Redis is a trusted component.** arq serializes job arguments and results with `pickle`, so anyone who can write to the queue's Redis can run code on your workers. Keep Redis private, require authentication (a password or ACL), and use TLS (`rediss://`) across untrusted networks.
+- **Redis is a trusted component.** streaQ serializes job arguments and results with `pickle`, so anyone who can write to the queue's Redis can run code on your workers. Keep Redis private, require authentication (a password or ACL), and use TLS (`rediss://`) across untrusted networks.
 - **The monitoring router and dashboard have no built-in authentication.** Job results and error messages may contain sensitive data. Mount them behind your own auth or an internal-only ingress. See [Monitoring](https://yubraaj11.github.io/tide/monitoring/#securing-it).

@@ -1,5 +1,5 @@
 ---
-description: "Enqueue Tide background jobs from FastAPI, plain asyncio scripts or any other Python framework, and run workers alongside your microservices."
+description: "Enqueue tide-jobs background jobs from FastAPI, plain asyncio scripts or any other Python framework, and run workers alongside your microservices."
 ---
 
 # Integrating with your service
@@ -19,7 +19,7 @@ The same image then runs in two roles:
 
 ```bash
 uv run uvicorn myservice.api:app          # producer
-uv run arq myservice.jobs.WorkerSettings  # worker
+uv run streaq run myservice.jobs:WorkerSettings  # worker
 ```
 
 ## FastAPI producer
@@ -105,13 +105,13 @@ WorkerSettings = reports.worker_settings()
 ```
 
 ```bash
-uv run arq myservice.jobs_emails.WorkerSettings
-uv run arq myservice.jobs_reports.WorkerSettings
+uv run streaq run myservice.jobs_emails:WorkerSettings
+uv run streaq run myservice.jobs_reports:WorkerSettings
 ```
 
 ## Several services sharing one Redis
 
-Give each service its own `queue_name` (for example `"orders:queue"`), or its own Redis database (`REDIS_DATABASE`). Otherwise their workers consume each other's jobs and fail them with "function not found".
+Give each service its own `queue_name` (for example `"orders:queue"`), or its own Redis database (`REDIS_DATABASE`). Otherwise their workers consume each other's jobs and fail them with "Missing function". They also remove each other's cron schedules.
 
 ## Testing your tasks
 
@@ -122,17 +122,17 @@ async def test_send_email():
     assert await send_email({"job_try": 1, "job_id": "t"}, 42) == "emailed:42"
 ```
 
-For end-to-end tests against a real Redis, run a worker in-process in burst mode. It exits once the queue is empty:
+For end-to-end tests against a real Redis, run a worker in-process until the queue is empty:
 
 ```python
-from arq.worker import create_worker
+import anyio
 
 async def run_worker_until_idle(tide):
-    worker = create_worker(tide.worker_settings(), burst=True, handle_signals=False, poll_delay=0.01)
-    try:
-        await worker.main()
-    finally:
-        await worker.close()
+    async with anyio.create_task_group() as tg:
+        await tg.start(tide.worker_settings().run_async)
+        while (stats := await tide.stats())["queued"] or stats["in_progress"]:
+            await anyio.sleep(0.02)
+        tg.cancel_scope.cancel()
 ```
 
-`tests/test_integration.py` in this repository shows the full pattern.
+This doesn't wait for jobs that are waiting to be retried. `tests/conftest.py` in this repository has a version that does.

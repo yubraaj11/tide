@@ -4,14 +4,28 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
-### Added
-- New Tide logo and icons in the README, the documentation site (with a banner on its home page), and the dashboard (header and favicon).
-
 ### Changed
+- The project now goes by its package name, **tide-jobs**, in the documentation, README and dashboard. The import is still `from tide import Tide`.
+- **Breaking:** tide-jobs now runs on [streaQ](https://github.com/tastyware/streaq) instead of arq, which is in maintenance-only mode. Jobs already queued by an arq-based version are not picked up: see the upgrade guide.
+- **Breaking:** Redis 7.0 or newer is required (was 6.2), because streaQ uses Redis Functions.
+- **Breaking:** start workers with `streaq run module:WorkerSettings` instead of `arq module.WorkerSettings`.
+- **Breaking:** `Tide(redis_settings=...)` is removed. Use `redis_dsn`.
+- **Breaking:** `@tide.cron` no longer accepts `run_at_startup`, `unique` or `microsecond`. Cron jobs always fire once across all workers.
+- **Breaking:** `ctx["redis"]` is a coredis client, and `ctx["enqueue_time"]` is gone.
+- **Breaking:** `queue_read_limit` / `WORKER_QUEUE_READ_LIMIT` is removed. A worker never fetches more jobs than it has free slots.
+- **Breaking:** the default `queue_name` is `tide` (was `arq:queue`).
+- Jobs interrupted by a hard kill are picked up after about 60 seconds, instead of `job_timeout` + 10 seconds.
+- A task that blocks the event loop for more than 60 seconds can be run a second time by another worker. Use `asyncio.to_thread` for blocking work.
+- A cron run missed while no worker was up starts late, once, instead of being skipped. The next run of each cron job counts as `deferred`.
 - The documentation site uses the Shadcn theme instead of Material.
 
+### Added
+- `tide.Retry(defer=...)`, replacing `arq.worker.Retry`.
+- Guides for [upgrading from 0.2](https://yubraaj11.github.io/tide/upgrading/) and [migrating from arq](https://yubraaj11.github.io/tide/migrate-from-arq/).
+- New logo and icons in the README, the documentation site (with a banner on its home page), and the dashboard (header and favicon).
+
 ### Fixed
-- `stats()` and `queued_jobs()` could count a job enqueued in the same millisecond as deferred instead of queued, because they truncated the current time while arq rounds it. They now use arq's own clock.
+- `stats()` and `queued_jobs()` could count a job enqueued in the same millisecond as deferred instead of queued, because they truncated the current time while arq rounds it. They now round it the same way.
 
 ## [0.2.0] - 2026-12-13
 

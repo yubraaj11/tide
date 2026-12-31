@@ -1,7 +1,6 @@
 import pytest
-from arq.worker import Retry
 
-from tide import continue_with, with_retries
+from tide import Retry, continue_with, with_retries
 
 
 async def _call(task, job_try: int):
@@ -24,8 +23,7 @@ async def test_failure_before_limit_becomes_retry_with_backoff():
     for job_try, upper in [(1, 2.0), (2, 4.0), (3, 8.0)]:
         with pytest.raises(Retry) as info:
             await _call(boom, job_try)
-        defer_s = info.value.defer_score / 1000
-        assert upper / 2 <= defer_s <= upper  # jitter keeps it in the upper half
+        assert upper / 2 <= info.value.delay <= upper  # jitter keeps it in the upper half
         assert isinstance(info.value.__cause__, ValueError)
 
 
@@ -36,7 +34,7 @@ async def test_backoff_is_capped_by_max_delay():
 
     with pytest.raises(Retry) as info:
         await _call(boom, 20)
-    assert info.value.defer_score <= 10_000
+    assert info.value.delay <= 10
 
 
 async def test_last_attempt_raises_original_exception():
@@ -55,7 +53,7 @@ async def test_explicit_retry_from_task_is_not_rewrapped():
 
     with pytest.raises(Retry) as info:
         await _call(asks_for_retry, 1)
-    assert info.value.defer_score == 42_000
+    assert info.value.delay == 42
 
 
 async def test_exceptions_outside_on_are_not_retried():
@@ -67,17 +65,13 @@ async def test_exceptions_outside_on_are_not_retried():
         await _call(boom, 1)
 
 
-async def test_continue_with_enqueues_on_ctx_pool():
+async def test_continue_with_enqueues_on_ctx_queue():
     calls = []
 
-    class FakePool:
-        async def enqueue_job(self, function, *args, **kwargs):
-            calls.append((function, args, kwargs))
+    class FakeQueue:
+        async def enqueue(self, function, *args, job_id=None, **kwargs):
+            calls.append((function, args, job_id, kwargs))
+            return "next-1"
 
-            class Job:
-                job_id = "next-1"
-
-            return Job()
-
-    assert await continue_with({"redis": FakePool()}, "next_task", 7, flag=True) == "next-1"
-    assert calls == [("next_task", (7,), {"flag": True})]
+    assert await continue_with({"queue": FakeQueue()}, "next_task", 7, _job_id="x", flag=True) == "next-1"
+    assert calls == [("next_task", (7,), "x", {"flag": True})]

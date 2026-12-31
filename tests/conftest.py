@@ -10,12 +10,12 @@ import asyncio
 import os
 import uuid
 from collections.abc import AsyncIterator
+from datetime import UTC, datetime, timedelta
 
 import pytest
-from arq.connections import RedisSettings
-from arq.worker import create_worker
-from redis.asyncio import Redis
-from redis.exceptions import RedisError
+from anyio import create_task_group
+from coredis import Redis
+from coredis.exceptions import RedisError
 
 from tide import Tide
 
@@ -25,38 +25,33 @@ _redis_checked: str | None = None  # None = not yet checked, "" = usable, else s
 
 
 async def _check_redis() -> str:
-    client = Redis.from_url(REDIS_URL)
     try:
-        await asyncio.wait_for(client.ping(), timeout=1)
-        if await client.dbsize():
-            return f"test database {REDIS_URL} is not empty; refusing to flush it"
+        async with asyncio.timeout(1), Redis.from_url(REDIS_URL) as client:
+            if await client.dbsize():
+                return f"test database {REDIS_URL} is not empty; refusing to flush it"
         return ""
-    except (RedisError, OSError, TimeoutError) as exc:  # unreachable, auth error, slow to answer
-        return f"Redis not available at {REDIS_URL}: {exc!r}"
-    finally:
-        await client.aclose()
+    except* (RedisError, OSError, TimeoutError) as exc:  # unreachable, auth error, slow to answer
+        reason = f"Redis not available at {REDIS_URL}: {exc.exceptions!r}"
+    return reason
 
 
 @pytest.fixture
-async def redis_client() -> AsyncIterator[Redis]:
+async def redis_client() -> AsyncIterator[None]:
     global _redis_checked
     if _redis_checked is None:
         _redis_checked = await _check_redis()
     if _redis_checked:
         pytest.skip(_redis_checked)
-    client = Redis.from_url(REDIS_URL)
-    try:
-        yield client
-    finally:
+    yield
+    async with Redis.from_url(REDIS_URL) as client:
         await client.flushdb()
-        await client.aclose()
 
 
 @pytest.fixture
-async def tide(redis_client: Redis) -> AsyncIterator[Tide]:
+async def tide(redis_client: None) -> AsyncIterator[Tide]:
     """A Tide on the test database with a unique queue name."""
     app = Tide(
-        redis_settings=RedisSettings.from_dsn(REDIS_URL),
+        redis_dsn=REDIS_URL,
         queue_name=f"tide-test:{uuid.uuid4().hex}",
     )
     try:
@@ -66,9 +61,20 @@ async def tide(redis_client: Redis) -> AsyncIterator[Tide]:
 
 
 async def run_worker_until_idle(tide: Tide) -> None:
-    """Run an in-process arq worker in burst mode: it exits once the queue is empty."""
-    worker = create_worker(tide.worker_settings(), burst=True, handle_signals=False, poll_delay=0.01)
-    try:
-        await worker.main()
-    finally:
-        await worker.close()
+    """Run an in-process streaQ worker until nothing is running, waiting or about to be retried.
+
+    (streaQ's own burst mode exits without waiting for scheduled retries.)
+    """
+    async with asyncio.timeout(20), create_task_group() as tg:
+        await tg.start(tide.worker_settings().run_async)
+        while await _has_work(tide):
+            await asyncio.sleep(0.02)
+        tg.cancel_scope.cancel()
+
+
+async def _has_work(tide: Tide) -> bool:
+    stats = await tide.stats()
+    if stats["queued"] or stats["in_progress"]:
+        return True
+    soon = datetime.now(UTC) + timedelta(seconds=5)
+    return any(job.scheduled_at < soon for job in await tide.queued_jobs())

@@ -1,10 +1,10 @@
 ---
-description: "Monitor Tide job queues with Python APIs, FastAPI JSON endpoints and a live-updating HTML dashboard showing queued, running and finished jobs."
+description: "Monitor tide-jobs job queues with Python APIs, FastAPI JSON endpoints and a live-updating HTML dashboard showing queued, running and finished jobs."
 ---
 
 # Monitoring and dashboard
 
-Tide has three monitoring surfaces. The two HTTP ones need the `api` extra (`uv add "tide-jobs[api]"`).
+tide-jobs has three monitoring surfaces. The two HTTP ones need the `api` extra (`uv add "tide-jobs[api]"`).
 
 | Surface | Use it for |
 |---|---|
@@ -24,11 +24,11 @@ await tide.recent_results(limit=50) # list[JobRecord], newest first
 ```
 
 - `queued`: jobs that are due and waiting for a free worker slot
-- `deferred`: jobs scheduled for later, including retries waiting out their backoff
+- `deferred`: jobs scheduled for later, including retries waiting out their backoff and the next run of each cron job
 - `in_progress`: jobs currently running on a worker
-- `health()`: the line the worker writes to Redis every 30 seconds, for example `Dec-13 05:46:58 j_complete=10 j_failed=0 j_retried=2 j_ongoing=1 queued=0`. It returns `None` if no worker on this queue has reported recently.
+- `health()`: the line a worker writes to Redis about once a minute, for example `worker d18c3a90 {completed: 10, retried: 2, running: 1}`. It returns `None` if no worker on this queue has reported in the last 60 seconds, so it can stay set for up to a minute after the last worker stops.
 
-`recent_results` reads at most 1000 stored results (they are kept for `keep_result` seconds) and returns the newest `limit` of them. It's meant for a dashboard view, not an audit log.
+`recent_results` returns up to `limit` stored results (they are kept for `keep_result` seconds). If tasks use different `keep_result` values, longer-kept results are preferred when there are more than `limit`. It's meant for a dashboard view, not an audit log.
 
 ## JSON endpoints
 
@@ -90,9 +90,9 @@ Or expose these routes only on an internal port or ingress.
 
 ## Logs
 
-The `arq` CLI configures logging for the worker. Each job logs a start line (`→`), and an end line: `←` for success, `↻` for a retry, `!` for a failure. Tide adds warnings for retries and memory-guard recycles, and an error when a job fails permanently.
+The `streaq` CLI configures logging for the worker. Each job logs a start line (`□`), and an end line: `■` for success, `↻` for a retry, `×` for a failure. tide-jobs adds warnings for retries and memory-guard recycles, and an error when a job fails permanently.
 
-In your own FastAPI or uvicorn producer, you can use Tide's coloured console config:
+In your own FastAPI or uvicorn producer, you can use the bundled coloured console config:
 
 ```python
 from tide.core.logging_config import setup_logging

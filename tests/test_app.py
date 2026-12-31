@@ -25,10 +25,10 @@ def test_task_custom_name_and_tries_reach_worker_settings():
     async def other(ctx):
         ...
 
-    functions = {f.name: f for f in tide.worker_settings().functions}
+    functions = tide.worker_settings().registry
     assert send.__tide_name__ == "emails.send"
     assert functions["emails.send"].max_tries == 2
-    assert functions["emails.send"].timeout_s == 30
+    assert functions["emails.send"].timeout == 30
     assert functions["other"].max_tries == 5  # falls back to the instance default
 
 
@@ -39,9 +39,13 @@ def test_cron_registration():
     async def nightly(ctx):
         ...
 
-    settings = tide.worker_settings()
-    assert [c.name for c in settings.cron_jobs] == ["nightly"]
-    assert settings.functions == []
+    [job] = tide.worker_settings().registry.values()
+    assert (job.fn_name, job.crontab, job.max_tries, job.ttl) == ("nightly", "0 0 2 * * * *", 1, 0)
+
+
+def test_cron_rejects_unknown_options():
+    with pytest.raises(TypeError, match="run_at_startup"):
+        Tide().cron(run_at_startup=True)
 
 
 def test_worker_settings_requires_tasks():
@@ -54,7 +58,6 @@ def test_worker_settings_carries_instance_options():
         max_jobs=3,
         job_timeout=60,
         max_tries=4,
-        queue_read_limit=7,
         keep_result=10,
         shutdown_grace=45,
         queue_name="q",
@@ -65,11 +68,10 @@ def test_worker_settings_carries_instance_options():
         ...
 
     s = tide.worker_settings()
-    assert (s.max_jobs, s.job_timeout, s.max_tries, s.queue_read_limit, s.keep_result) == (3, 60, 4, 7, 10)
-    assert s.job_completion_wait == 45
-    assert s.queue_name == "q"
-    for hook in ("on_startup", "on_shutdown", "after_job_end"):
-        assert callable(getattr(s, hook))
+    assert (s.concurrency, s.grace_period, s.queue_name) == (3, 45, "q")
+    assert s.prefetch == 3  # nothing is fetched before a slot is free
+    task = s.registry["t"]
+    assert (task.timeout, task.max_tries, task.ttl) == (60, 4, 10)
 
 
 def test_from_env(monkeypatch):
@@ -78,7 +80,6 @@ def test_from_env(monkeypatch):
         "WORKER_MAX_JOBS": "4",
         "WORKER_JOB_TIMEOUT": "90",
         "WORKER_MAX_TRIES": "6",
-        "WORKER_QUEUE_READ_LIMIT": "8",
         "WORKER_KEEP_RESULT": "120",
         "WORKER_MEMORY_LIMIT_MB": "400",
         "WORKER_SHUTDOWN_GRACE": "30",
@@ -92,10 +93,10 @@ def test_from_env(monkeypatch):
         ...
 
     s = tide.worker_settings()
-    assert (s.redis_settings.host, s.redis_settings.port, s.redis_settings.database) == ("cache.internal", 6380, 2)
-    assert s.redis_settings.password == "secret"
-    assert (s.max_jobs, s.job_timeout, s.max_tries, s.queue_read_limit, s.keep_result) == (9, 90, 6, 8, 120)
-    assert s.job_completion_wait == 30
+    assert tide._redis_dsn == "redis://:secret@cache.internal:6380/2"
+    assert (s.concurrency, s.grace_period) == (9, 30)
+    task = s.registry["t"]
+    assert (task.timeout, task.max_tries, task.ttl) == (90, 6, 120)
 
 
 def test_from_env_defaults(monkeypatch):
@@ -108,9 +109,8 @@ def test_from_env_defaults(monkeypatch):
         ...
 
     s = tide.worker_settings()
-    assert (s.redis_settings.host, s.redis_settings.port) == ("localhost", 6379)
-    assert s.max_jobs == 10
-    assert s.job_completion_wait == 0
+    assert tide._redis_dsn == "redis://localhost:6379/0"
+    assert (s.concurrency, s.grace_period) == (10, 0)
 
 
 async def test_enqueue_rejects_unregistered_callables():
