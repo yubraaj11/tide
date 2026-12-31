@@ -1,7 +1,7 @@
 <h1 align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/yubraaj11/tide/dev/assets/logo-dark.svg">
-    <img src="https://raw.githubusercontent.com/yubraaj11/tide/dev/assets/logo-light.svg" alt="tide-jobs: durable background jobs for Python" width="264">
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/yubraaj11/tide/main/assets/logo-dark.svg">
+    <img src="https://raw.githubusercontent.com/yubraaj11/tide/main/assets/logo-light.svg" alt="tide-jobs: durable background jobs for Python" width="264">
   </picture>
 </h1>
 
@@ -81,7 +81,7 @@ If port 8000 is taken, use `TIDE_API_PORT=8080 docker compose up --build`.
 
 ## Documentation
 
-Full docs: **<https://yubraaj11.github.io/tide/>**. The source is in [`docs/`](https://github.com/yubraaj11/tide/tree/dev/docs).
+Full docs: **<https://yubraaj11.github.io/tide/>**. The source is in [`docs/`](https://github.com/yubraaj11/tide/tree/main/docs).
 
 - [Getting started](https://yubraaj11.github.io/tide/getting-started/)
 - [Tasks and enqueuing](https://yubraaj11.github.io/tide/tasks/) · [Retries](https://yubraaj11.github.io/tide/retries/) · [Continuations](https://yubraaj11.github.io/tide/continuations/) · [Cron](https://yubraaj11.github.io/tide/cron/)
@@ -100,8 +100,8 @@ uv run pytest                    # integration tests need Redis; see CONTRIBUTIN
 uv run --group docs mkdocs serve
 ```
 
-See [CONTRIBUTING.md](https://github.com/yubraaj11/tide/blob/dev/CONTRIBUTING.md).
+See [CONTRIBUTING.md](https://github.com/yubraaj11/tide/blob/main/CONTRIBUTING.md).
 
 ## License
 
-[MIT](https://github.com/yubraaj11/tide/blob/dev/LICENSE)
+[MIT](https://github.com/yubraaj11/tide/blob/main/LICENSE)

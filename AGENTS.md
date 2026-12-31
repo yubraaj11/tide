@@ -89,6 +89,17 @@ deploy/                          Kubernetes manifests
 - Cron fields that aren't set match **any** value: `hour=2` without `minute` fires 60 times.
 - Arguments and results are pickled. Redis must be trusted.
 
+## Branches and pull requests
+
+- Branch from an up-to-date `main`: `<type>/<short-description>`, for example `feat/replace-arq-with-streaq`.
+- Open pull requests against `main`. There are no `dev`, `qa` or `prod` branches in this workflow, and no sync branches.
+- Use Conventional Commits, with `!` and a `BREAKING CHANGE:` footer for breaking changes.
+- Push and open pull requests only when asked. Never merge them yourself.
+
+## Naming
+
+- In prose, titles and UI text the project is **tide-jobs**, its PyPI name. In code it stays `tide` (the import) and `Tide` (the class).
+
 ## Releasing
 
 1. Bump `version` in `pyproject.toml` and date the `CHANGELOG.md` entry.

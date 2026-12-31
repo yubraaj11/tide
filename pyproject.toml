@@ -40,7 +40,7 @@ Homepage = "https://github.com/yubraaj11/tide"
 Documentation = "https://yubraaj11.github.io/tide/"
 Source = "https://github.com/yubraaj11/tide"
 Issues = "https://github.com/yubraaj11/tide/issues"
-Changelog = "https://github.com/yubraaj11/tide/blob/dev/CHANGELOG.md"
+Changelog = "https://github.com/yubraaj11/tide/blob/main/CHANGELOG.md"
 
 [build-system]
 requires = ["hatchling>=1.27"]
