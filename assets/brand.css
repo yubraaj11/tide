@@ -1,0 +1,10 @@
+/* The mark is inlined with currentColor; on the dark scheme use the pack's lighter blue. */
+.dark header svg[aria-label="tide"] g { color: #74A9FF; }
+
+/* Wrap long titles at words, and wrap table cells instead of cutting them off. */
+article #page-header h1 { word-break: normal; }
+.typography td { white-space: normal; }
+
+/* The home page has a banner per colour scheme; show the matching one. */
+html:not(.dark) img[src$="home-banner-dark.svg"],
+.dark img[src$="home-banner-light.svg"] { display: none; }
