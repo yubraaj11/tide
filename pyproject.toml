@@ -31,7 +31,7 @@ dependencies = [
 [project.optional-dependencies]
 # FastAPI integration (monitoring router, dashboard) and the example app.
 api = [
-    "fastapi>=0.137.1",
+    "fastapi>=0.169.1",
     "uvicorn>=0.49.0",
 ]
 
@@ -43,7 +43,7 @@ Issues = "https://github.com/yubraaj11/tide/issues"
 Changelog = "https://github.com/yubraaj11/tide/blob/main/CHANGELOG.md"
 
 [build-system]
-requires = ["hatchling>=1.27"]
+requires = ["hatchling>=1.33.0"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
@@ -55,7 +55,7 @@ include = ["tide", "tests", "README.md", "LICENSE", "CHANGELOG.md", "pyproject.t
 [dependency-groups]
 dev = [
     "ruff>=0.15.17",
-    "fastapi>=0.137.1",
+    "fastapi>=0.169.1",
     "uvicorn>=0.49.0",
     "httpx>=0.28",
     "pytest>=8.3",
