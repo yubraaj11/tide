@@ -8,7 +8,7 @@ from tide.domain.models.jobs import JobInfo, JobRecord
 class JobQueuePort(Protocol):
     """Producer-side contract for enqueuing and inspecting background jobs.
 
-    Adapters (e.g. the arq/Redis implementation) fulfil this; the application
+    Adapters (e.g. the streaQ/Redis implementation) fulfil this; the application
     and API layers depend only on this port.
     """
 

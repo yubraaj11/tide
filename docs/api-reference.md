@@ -1,11 +1,11 @@
 ---
-description: "Reference for Tide's public Python API: the Tide class, task and cron decorators, producer methods, JobInfo, JobRecord, JobState and FastAPI routers."
+description: "Reference for the tide-jobs Python API: the Tide class, task and cron decorators, producer methods, JobInfo, JobRecord, JobState and FastAPI routers."
 ---
 
 # API reference
 
 ```python
-from tide import Tide, JobInfo, JobRecord, JobState, continue_with, with_retries
+from tide import Tide, JobInfo, JobRecord, JobState, Retry, continue_with, with_retries
 from tide.adapters.api.monitoring import create_monitoring_router   # needs [api]
 from tide.adapters.api.dashboard import create_dashboard_router     # needs [api]
 ```
@@ -15,20 +15,18 @@ from tide.adapters.api.dashboard import create_dashboard_router     # needs [api
 ```python
 Tide(
     *,
-    redis_settings: RedisSettings | None = None,
-    redis_dsn: str | None = None,
+    redis_dsn: str = "redis://localhost:6379",
     max_jobs: int = 10,
     job_timeout: int = 300,
     max_tries: int = 5,
-    queue_read_limit: int = 100,
     keep_result: int = 3600,
     memory_limit_mb: int = 0,
     shutdown_grace: int = 0,
-    queue_name: str = "arq:queue",
+    queue_name: str = "tide",
 )
 ```
 
-Without `redis_settings` or `redis_dsn`, it connects to `localhost:6379`, database 0. See [Configuration](configuration.md) for what each option does.
+See [Configuration](configuration.md) for what each option does.
 
 ### `Tide.from_env(**overrides) -> Tide`
 
@@ -39,8 +37,8 @@ Builds an instance from the `REDIS_*` and `WORKER_*` environment variables. Keyw
 | Method | Description |
 |---|---|
 | `@tide.task` / `@tide.task(name=, max_tries=, base_delay=2.0, max_delay=600.0, retries=True, timeout=, keep_result=)` | Register a task. Returns the original function. |
-| `@tide.cron(name=, **schedule)` | Register a recurring task. `schedule` takes arq's `cron` arguments. |
-| `tide.worker_settings() -> type` | Build the arq `WorkerSettings` class. Raises `RuntimeError` if nothing is registered. |
+| `@tide.cron(name=, timeout=, keep_result=0, max_tries=1, **schedule)` | Register a recurring task. `schedule` takes `month`, `day`, `weekday`, `hour`, `minute` and `second`. See [Cron](cron.md). |
+| `tide.worker_settings() -> streaq.Worker` | Build the worker that `streaq run module:WorkerSettings` starts. Raises `RuntimeError` if nothing is registered. |
 
 ### Producer methods (async)
 

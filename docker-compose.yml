@@ -26,11 +26,12 @@ services:
 
   worker:
     image: tide:latest
-    command: ["arq", "tide.example.app.WorkerSettings"]
+    command: ["streaq", "run", "tide.example.app:WorkerSettings"]
     environment:
       REDIS_HOST: redis
       WORKER_MEMORY_LIMIT_MB: "400"
       WORKER_SHUTDOWN_GRACE: "25"
+    restart: unless-stopped  # the worker exits when it loses Redis
     stop_grace_period: 30s  # must exceed WORKER_SHUTDOWN_GRACE
     depends_on:
       redis: { condition: service_healthy }

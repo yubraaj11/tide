@@ -156,8 +156,8 @@ def _page(prefix: str, static: str, live: str, live_src: str, refresh_seconds: i
         f'<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">'
         f'<noscript><meta http-equiv="refresh" content="{int(refresh_seconds)}"></noscript>'
         f'<link rel="icon" href="{_FAVICON}">'
-        f"<title>Tide dashboard</title><style>{_CSS}</style></head><body>"
-        f'<header><h1>{_LOGO}Tide</h1><span id="status"></span><button id="pause" hidden>Pause</button>'
+        f"<title>tide-jobs dashboard</title><style>{_CSS}</style></head><body>"
+        f'<header><h1>{_LOGO}tide-jobs</h1><span id="status"></span><button id="pause" hidden>Pause</button>'
         f'<form action="{escape(prefix)}/job" method="get">'
         f'<input name="job_id" placeholder="Look up a job id" required>'
         f"<button>Find</button></form></header>{main}<script>{js}</script></body></html>"

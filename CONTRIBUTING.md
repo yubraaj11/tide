@@ -1,4 +1,4 @@
-# Contributing to Tide
+# Contributing to tide-jobs
 
 Thanks for helping. Bug reports, docs fixes, and pull requests are all welcome. By taking part, you agree to the [Code of Conduct](CODE_OF_CONDUCT.md).
 
@@ -51,7 +51,7 @@ Preview the docs with `uv run --group docs mkdocs serve` (at <http://127.0.0.1:8
 See [docs/architecture.md](docs/architecture.md) and [AGENTS.md](AGENTS.md#layout-and-layering-rules). In short:
 
 - `domain` has no dependencies.
-- arq and Redis are imported only under `tide/adapters/`.
+- streaQ and Redis are imported only under `tide/adapters/`.
 - The core package must not import FastAPI.
 
 ## Releasing (maintainers)

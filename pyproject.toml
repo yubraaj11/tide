@@ -1,13 +1,13 @@
 [project]
 name = "tide-jobs"
 version = "0.2.0"
-description = "Durable, OOM-resilient background job processing on arq + Redis"
+description = "Durable, OOM-resilient background job processing on streaQ + Redis"
 readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT"
 license-files = ["LICENSE"]
 authors = [{ name = "yubraaj11" }]
-keywords = ["background-jobs", "task-queue", "job-queue", "job-scheduler", "arq", "redis", "asyncio", "fastapi", "microservices", "cron", "kubernetes", "hangfire", "worker"]
+keywords = ["background-jobs", "task-queue", "job-queue", "job-scheduler", "streaq", "redis", "asyncio", "fastapi", "microservices", "cron", "kubernetes", "hangfire", "worker"]
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Framework :: AsyncIO",
@@ -23,9 +23,9 @@ classifiers = [
     "Typing :: Typed",
 ]
 dependencies = [
-    "arq>=0.28.0",
     "colorlog>=6.10.1",
     "psutil>=7.2.2",
+    "streaq>=8.0.0,<9",
 ]
 
 [project.optional-dependencies]

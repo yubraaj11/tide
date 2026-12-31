@@ -13,7 +13,7 @@ class MemoryGuard:
     A pod is `OOMKilled` (SIGKILL, no cleanup, in-flight job lost mid-execution)
     when it exceeds its memory limit. This guard watches the process RSS and,
     once it crosses a *soft* limit set below the pod's hard limit, sends itself
-    SIGTERM. arq then drains gracefully: it stops fetching new work, and any
+    SIGTERM. streaQ then drains gracefully: it stops fetching new work, and any
     in-flight jobs are cancelled and re-queued (durable, retried later). The pod
     exits cleanly and Kubernetes restarts it with fresh memory.
 

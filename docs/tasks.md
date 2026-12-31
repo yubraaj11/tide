@@ -1,5 +1,5 @@
 ---
-description: "Define Tide tasks with @tide.task, enqueue them by reference or by name, schedule with delay or run_at, deduplicate with job ids, and write idempotent handlers."
+description: "Define tide-jobs tasks with @tide.task, enqueue them by reference or by name, schedule with delay or run_at, deduplicate with job ids, and write idempotent handlers."
 ---
 
 # Tasks and enqueuing
@@ -28,7 +28,7 @@ Rules:
 
 - A task must be `async def`, and its first parameter is `ctx`.
 - The decorator returns your original function, unchanged, so you can still call it directly in tests: `await charge({"job_try": 1}, "inv-1")`.
-- Task names must be unique per `Tide` instance. The worker finds a job's code by its name. If a producer enqueues a name the worker doesn't know, the job fails with `function '...' not found`.
+- Task names must be unique per `Tide` instance. The worker finds a job's code by its name. If a producer enqueues a name the worker doesn't know, the job fails with `Missing function ...!`.
 
 ## Enqueuing
 
@@ -43,11 +43,11 @@ Enqueuing by name lets a service that doesn't contain the task code (an API gate
 `enqueue` returns the job id as a string, or `None` when the job was [deduplicated](#idempotent-enqueue).
 
 !!! warning "Reserved keyword arguments"
-    `job_id`, `delay`, and `run_at` are options of `enqueue` itself, so you can't pass them through to your task. arq also reserves every keyword that starts with `_`.
+    `job_id`, `delay`, and `run_at` are options of `enqueue` itself, so you can't pass them through to your task. `task`, `function`, and `fn_name` are taken as well.
 
 ### Arguments must be picklable
 
-arq serializes arguments and results with `pickle`. Primitives, dicts, lists, dataclasses, and datetimes all work. Open connections, file handles, and lambdas don't. Pass ids rather than ORM objects, and load fresh data inside the task.
+streaQ serializes arguments and results with `pickle`. Primitives, dicts, lists, dataclasses, and datetimes all work. Open connections, file handles, and lambdas don't. Pass ids rather than ORM objects, and load fresh data inside the task. A job whose result can't be pickled is stored as `FAILED`.
 
 ### Delayed and scheduled jobs
 
@@ -80,9 +80,10 @@ info.error    # repr() of the exception when FAILED
 
 ## Delivery guarantees
 
-Tide delivers jobs **at least once**. A job can run more than once when:
+tide-jobs delivers jobs **at least once**. A job can run more than once when:
 
-- a worker is killed (OOM, node failure) while running the job. arq redelivers it once its lock expires.
+- a worker is killed (OOM, node failure) while running the job. Another worker picks it up after about 60 seconds.
+- a task blocks the event loop for more than 60 seconds. The worker then looks dead, and another one starts the same job. See [below](#long-or-blocking-work).
 - a graceful shutdown runs out of time (`shutdown_grace`). The job is cancelled and re-queued.
 - a task does its side effect and then raises. The retry repeats the side effect.
 
@@ -103,7 +104,7 @@ Common techniques are unique constraints, upserts, "already processed" markers, 
 
 ## Long or blocking work
 
-Tasks share one event loop per worker process, and up to `max_jobs` run concurrently. Don't block that loop:
+Tasks share one event loop per worker process, and up to `max_jobs` run concurrently. Don't block that loop. It stalls every other job on the worker, and after 60 seconds other workers assume this one is dead and **run its jobs a second time**. Move blocking work to a thread:
 
 ```python
 @tide.task

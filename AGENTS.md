@@ -4,11 +4,11 @@ Instructions for AI coding agents (Claude Code, Codex, Cursor, Copilot, ...) wor
 
 ## What this is
 
-Tide is a library for durable, OOM-resilient background jobs for Python microservices, in the style of Hangfire. It is built on arq + Redis.
+tide-jobs is a library for durable, OOM-resilient background jobs for Python microservices, in the style of Hangfire. It is built on streaQ + Redis.
 
 - Published on PyPI as `tide-jobs`, imported as `tide`.
-- Supports Python ≥ 3.11 and Redis ≥ 6.2.
-- Public API: `from tide import Tide, JobInfo, JobRecord, JobState, continue_with, with_retries`.
+- Supports Python ≥ 3.11 and Redis ≥ 7.0.
+- Public API: `from tide import Tide, JobInfo, JobRecord, JobState, Retry, continue_with, with_retries`.
 - FastAPI integration, which needs the `api` extra: `tide.adapters.api.monitoring`, `tide.adapters.api.dashboard`.
 
 ## Working principles (Karpathy guidelines)
@@ -40,7 +40,7 @@ Add dependencies with `uv add <pkg>`, or `uv add --group dev <pkg>`, or `uv add 
 tide/app.py                      Tide facade: registry, producer methods, worker_settings()
 tide/domain/models/jobs.py       JobState, JobInfo, JobRecord: no imports from other tide layers
 tide/ports/output/job_queue.py   JobQueuePort protocol
-tide/adapters/queue/             arq/Redis implementation, retries, memory guard
+tide/adapters/queue/             streaQ/Redis implementation, retries, memory guard
 tide/adapters/api/               FastAPI routers (optional extra)
 tide/core/                       env Settings, logging config
 tide/example/                    runnable demo used by Dockerfile/compose/deploy
@@ -52,9 +52,9 @@ deploy/                          Kubernetes manifests
 ```
 
 - `domain` has no dependencies on the other layers.
-- arq, redis, and psutil are imported only under `tide/adapters/` and `tide/app.py`.
+- streaq, coredis, and psutil are imported only under `tide/adapters/` and `tide/app.py`.
 - **Nothing outside `tide/adapters/api/` and `tide/example/` may import FastAPI.** The core package must work without the `api` extra.
-- When you add a producer method to `Tide`, add it to `JobQueuePort` and `ArqJobQueue` too.
+- When you add a producer method to `Tide`, add it to `JobQueuePort` and `StreaqJobQueue` too.
 
 ## Conventions
 
@@ -66,8 +66,8 @@ deploy/                          Kubernetes manifests
 
 ## Tests
 
-- Unit tests need no Redis. Integration tests (`tests/test_integration.py`) use `TIDE_TEST_REDIS_URL` (default `redis://localhost:6379/15`). They skip when Redis is unreachable **or when that database isn't empty**, and they flush that database between tests. Never point them at a database that holds real data.
-- Run end-to-end tests with an in-process burst worker: `run_worker_until_idle(tide)` in `tests/conftest.py`.
+- Unit tests need no Redis. Integration tests (`tests/test_integration.py`) use `TIDE_TEST_REDIS_URL` (default `redis://localhost:6379/15`). They skip when Redis is unreachable **or when that database isn't empty**, and they flush that database between tests. streaQ also loads a function library into the server, which a flush doesn't remove. Never point them at a database that holds real data.
+- Run end-to-end tests with an in-process worker: `run_worker_until_idle(tide)` in `tests/conftest.py`.
 - Every behaviour change or bug fix needs a test. `pytest` uses `asyncio_mode = "auto"`, so you don't need `@pytest.mark.asyncio`.
 
 ## Docs and changelog
@@ -79,11 +79,14 @@ deploy/                          Kubernetes manifests
 ## Gotchas that have bitten us
 
 - `tide.worker_settings()` snapshots the tasks registered so far. It must come after every `@tide.task` and `@tide.cron` in the module.
-- arq enforces job timeouts outside the task. A timeout is a **final failure**, and `with_retries` never sees it.
-- On SIGTERM, a worker with `shutdown_grace=0` cancels in-flight jobs at once (each cancel uses up an attempt). A worker with `shutdown_grace>0` maps to arq's `job_completion_wait` and lets them finish first.
-- arq keeps running jobs in the queue zset. `stats()` subtracts `arq:in-progress:*` markers, which are global, so filter them by queue.
-- `arq:result:*` keys are global and have no time index. Listing them must stay bounded (`scan_cap`), and must never use `KEYS`.
-- arq cron fields that aren't set match **any** value: `hour=2` without `minute` fires 60 times.
+- streaQ enforces job timeouts outside the task. A timeout is a **final failure**, and `with_retries` never sees it.
+- On SIGTERM, a worker with `shutdown_grace=0` cancels in-flight jobs at once (each cancel uses up an attempt). A worker with `shutdown_grace>0` maps to streaQ's `grace_period` and lets them finish first.
+- streaQ keeps running jobs in the queue's stream until they finish, so `stats()` subtracts the running set.
+- `StreaqJobQueue` and `worker.py` use private streaQ attributes (key names). That's why `streaq` is pinned to one major version. Its Redis keys contain the major version too, so an upgrade needs a drained queue.
+- A coredis connection must be closed by the task that opened it. `StreaqJobQueue` holds it open in a task of its own.
+- streaQ pickles results outside the task, so an unpicklable one would crash the worker. `_dumps` stores a failure instead.
+- Blocking the event loop for over 60s makes other workers run the same job again.
+- Cron fields that aren't set match **any** value: `hour=2` without `minute` fires 60 times.
 - Arguments and results are pickled. Redis must be trusted.
 
 ## Releasing

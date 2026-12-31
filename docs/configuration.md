@@ -1,5 +1,5 @@
 ---
-description: "Configure Tide in code or with environment variables: Redis connection, queue name, concurrency, job timeouts, memory limit and graceful shutdown."
+description: "Configure tide-jobs in code or with environment variables: Redis connection, queue name, concurrency, job timeouts, memory limit and graceful shutdown."
 ---
 
 # Configuration
@@ -28,17 +28,15 @@ tide = Tide.from_env(queue_name="emails", max_jobs=50)
 | – | `REDIS_PORT` | `6379` | Redis port |
 | – | `REDIS_DATABASE` | `0` | Redis database number |
 | – | `REDIS_PASSWORD` | – | Redis password |
-| `redis_settings` | – | – | An `arq.connections.RedisSettings`, for full control (Sentinel, timeouts, SSL options). Overrides `redis_dsn`. |
 | `max_jobs` | `WORKER_MAX_JOBS` | `10` | Maximum concurrent jobs per worker process |
 | `job_timeout` | `WORKER_JOB_TIMEOUT` | `300` | Seconds before a job is cancelled and failed (not retried) |
 | `max_tries` | `WORKER_MAX_TRIES` | `5` | Default total attempts per job |
-| `queue_read_limit` | `WORKER_QUEUE_READ_LIMIT` | `100` | Maximum jobs pulled from Redis in one poll (bounds memory) |
 | `keep_result` | `WORKER_KEEP_RESULT` | `3600` | Seconds a job's result and status are kept |
 | `memory_limit_mb` | `WORKER_MEMORY_LIMIT_MB` | `0` (off) | Soft RSS limit. The worker recycles itself when it's crossed. See [Deployment](deployment.md#oom-resilience). |
 | `shutdown_grace` | `WORKER_SHUTDOWN_GRACE` | `0` | Seconds in-flight jobs may run after SIGTERM before they are cancelled and re-queued |
-| `queue_name` | – | `arq:queue` | Redis key of the queue. Producers and workers must match. |
+| `queue_name` | – | `tide` | Name of the queue. Producers and workers must match. |
 
-The worker settings (`max_jobs`, `job_timeout`, `queue_read_limit`, `memory_limit_mb`, `shutdown_grace`) take effect in the process that runs `worker_settings()`. Producers ignore them, so the same module can serve both roles.
+The worker settings (`max_jobs`, `job_timeout`, `memory_limit_mb`, `shutdown_grace`) take effect in the process that runs `worker_settings()`. Producers ignore them, so the same module can serve both roles.
 
 Per-task overrides (`max_tries`, `timeout`, `keep_result`) go on `@tide.task`. See [Tasks](tasks.md#defining-tasks).
 
@@ -56,7 +54,7 @@ A copy-paste template is in [`.env_example`](https://github.com/yubraaj11/tide/b
 
 ## Redis
 
-- Use Redis 6.2 or newer.
-- Turn on persistence (`appendonly yes`) so queued jobs survive a Redis restart.
+- Use Redis 7.0 or newer. streaQ relies on Redis Functions, so an ACL user needs permission for `FUNCTION` and `FCALL`.
+- Turn on persistence (`appendonly yes`) so queued jobs survive a Redis restart. Workers exit when they lose Redis, so run them under something that restarts them (Kubernetes, or `restart:` in Compose).
 - Set `maxmemory-policy noeviction`. An evicting policy can silently drop queued jobs.
-- Treat Redis as trusted. arq stores job arguments with `pickle`, so anyone who can write to the queue can run code on your workers. Don't expose Redis publicly. Use a password or ACL, and TLS (`rediss://`) across networks.
+- Treat Redis as trusted. streaQ stores job arguments with `pickle`, so anyone who can write to the queue can run code on your workers. Don't expose Redis publicly. Use a password or ACL, and TLS (`rediss://`) across networks.

@@ -1,5 +1,5 @@
 ---
-description: "Deploy Tide workers with Docker, Docker Compose and Kubernetes: graceful shutdown on SIGTERM, memory guard against OOM kills, sizing and a production checklist."
+description: "Deploy tide-jobs workers with Docker, Docker Compose and Kubernetes: graceful shutdown on SIGTERM, memory guard against OOM kills, sizing and a production checklist."
 ---
 
 # Deployment and OOM resilience
@@ -11,9 +11,9 @@ The repository's `Dockerfile` builds a single image. The command decides the rol
 | Role | Command |
 |---|---|
 | API / producer | `uvicorn tide.example.api:app --host 0.0.0.0 --port 8000` (the image default) |
-| Worker | `arq tide.example.app.WorkerSettings` |
+| Worker | `streaq run tide.example.app:WorkerSettings` |
 
-For your own service, swap in your module paths, for example `arq myservice.jobs.WorkerSettings`. Inside the image, commands run without `uv run`, because the Dockerfile puts the uv-managed virtualenv on `PATH`.
+For your own service, swap in your module paths, for example `streaq run myservice.jobs:WorkerSettings`. Inside the image, commands run without `uv run`, because the Dockerfile puts the uv-managed virtualenv on `PATH`.
 
 ### Building your own image with uv
 
@@ -33,7 +33,7 @@ RUN --mount=type=cache,target=/root/.cache/uv uv sync --frozen --no-dev
 CMD ["uvicorn", "myservice.api:app", "--host", "0.0.0.0", "--port", "8000"]
 ```
 
-Run the worker role with `command: ["arq", "myservice.jobs.WorkerSettings"]`.
+Run the worker role with `command: ["streaq", "run", "myservice.jobs:WorkerSettings"]`.
 
 Scale producers and workers independently. Workers coordinate only through Redis, so you can run as many as you like.
 
@@ -78,10 +78,10 @@ Set `terminationGracePeriodSeconds` **higher** than `shutdown_grace`, or Kuberne
 
 ## OOM resilience
 
-When a container goes over its memory limit, the kernel kills it with SIGKILL. There is no cleanup, and every in-flight job dies mid-run. Redis still holds those jobs, so arq redelivers them, but only after its lock expires, which can take up to the job timeout. Tide turns that hard kill into a clean recycle:
+When a container goes over its memory limit, the kernel kills it with SIGKILL. There is no cleanup, and every in-flight job dies mid-run. Redis still holds those jobs, so another worker picks them up, but only after about 60 seconds without a sign of life from the old one. tide-jobs turns that hard kill into a clean recycle:
 
 1. **Memory guard.** Set `memory_limit_mb` (`WORKER_MEMORY_LIMIT_MB`) below the container limit. After each job, the worker checks its own resident memory (RSS). When RSS crosses the soft limit, the worker sends itself SIGTERM, drains as described above, and exits. Kubernetes restarts it with fresh memory.
-2. **Bounded intake.** `max_jobs` caps how many jobs run at once, and `queue_read_limit` caps how many are pulled from Redis in one poll.
+2. **Bounded intake.** `max_jobs` caps how many jobs run at once, and a worker never takes a job from Redis before it has a free slot for it.
 3. **Durability.** Even after a hard kill, accepted work isn't lost. It's redelivered and retried.
 
 ### Sizing
@@ -98,7 +98,7 @@ headroom                      ~110Mi  (must fit the largest single job's growth)
 
 ### Liveness probe
 
-`deploy/worker.yaml` uses `arq <settings> --check`. This exits non-zero when the worker hasn't written its health line to Redis recently (the line is written every 30 seconds), and catches a worker whose event loop is stuck.
+`deploy/worker.yaml` runs a short Python command that calls `tide.health()`. It exits non-zero when no worker on the queue has written its health line to Redis in the last 60 seconds. The check covers the queue as a whole: with several replicas, one stuck worker goes unnoticed while the others report.
 
 ## Production checklist
 

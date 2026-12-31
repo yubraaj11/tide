@@ -1,19 +1,19 @@
 <h1 align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/yubraaj11/tide/dev/assets/logo-dark.svg">
-    <img src="https://raw.githubusercontent.com/yubraaj11/tide/dev/assets/logo-light.svg" alt="Tide" width="264">
+    <img src="https://raw.githubusercontent.com/yubraaj11/tide/dev/assets/logo-light.svg" alt="tide-jobs: durable background jobs for Python" width="264">
   </picture>
 </h1>
 
 <p align="center">
   <a href="https://github.com/yubraaj11/tide/actions/workflows/ci.yml"><img src="https://github.com/yubraaj11/tide/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <img src="https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white" alt="Python 3.11+">
-  <img src="https://img.shields.io/badge/arq-Redis%20jobs-DC382D?logo=redis&logoColor=white" alt="arq + Redis">
+  <img src="https://img.shields.io/badge/streaQ-Redis%20jobs-DC382D?logo=redis&logoColor=white" alt="streaQ + Redis">
   <img src="https://img.shields.io/badge/Kubernetes-OOM%20resilient-326CE5?logo=kubernetes&logoColor=white" alt="Kubernetes">
   <img src="https://img.shields.io/badge/license-MIT-green" alt="MIT">
 </p>
 
-**Durable background jobs for Python microservices, in the style of Hangfire.** Tide is built on [arq](https://arq-docs.helpmanual.io/) and Redis.
+**Durable background jobs for Python microservices, in the style of Hangfire.** tide-jobs is built on [streaQ](https://streaq.readthedocs.io/) and Redis.
 
 Jobs are written to Redis before they run, so worker crashes, deploys, and pod restarts don't lose them. Failed jobs retry with exponential backoff. A worker approaching its memory limit recycles itself gracefully instead of being OOM-killed mid-job. A small dashboard shows what's going on.
 
@@ -28,7 +28,7 @@ async def send_email(ctx, user_id: int) -> str:
     return f"sent:{user_id}"
 
 await tide.enqueue(send_email, 42, delay=60)   # from your API / any producer
-WorkerSettings = tide.worker_settings()        # run with: uv run arq myapp.jobs.WorkerSettings
+WorkerSettings = tide.worker_settings()        # run with: uv run streaq run myapp.jobs:WorkerSettings
 ```
 
 ## Features
@@ -50,7 +50,7 @@ uv add "tide-jobs[api]"    # + FastAPI monitoring router and dashboard
 uv add tide-jobs           # core only (producer + worker)
 ```
 
-The import name is `tide`. Tide needs Python 3.11+ and Redis 6.2+. It is a standard PyPI package, so `pip install tide-jobs` also works.
+The import name is `tide`. tide-jobs needs Python 3.11+ and Redis 7.0+. It is a standard PyPI package, so `pip install tide-jobs` also works.
 
 ## Try the bundled example
 
@@ -65,7 +65,7 @@ Or locally with uv, against a Redis running on `localhost:6379`:
 
 ```bash
 uv sync --extra api
-uv run arq tide.example.app.WorkerSettings          # terminal 1: worker
+uv run streaq run tide.example.app:WorkerSettings          # terminal 1: worker
 uv run uvicorn tide.example.api:app --port 8000     # terminal 2: API + dashboard
 ```
 
@@ -88,6 +88,7 @@ Full docs: **<https://yubraaj11.github.io/tide/>**. The source is in [`docs/`](h
 - [Monitoring and dashboard](https://yubraaj11.github.io/tide/monitoring/)
 - [Integrating with your service](https://yubraaj11.github.io/tide/integrating/)
 - [Configuration](https://yubraaj11.github.io/tide/configuration/) · [Deployment and OOM resilience](https://yubraaj11.github.io/tide/deployment/)
+- [Upgrading from 0.2 to 0.3](https://yubraaj11.github.io/tide/upgrading/) · [Migrating from arq](https://yubraaj11.github.io/tide/migrate-from-arq/)
 - [API reference](https://yubraaj11.github.io/tide/api-reference/) · [Architecture](https://yubraaj11.github.io/tide/architecture/) · [FAQ](https://yubraaj11.github.io/tide/faq/)
 
 ## Development

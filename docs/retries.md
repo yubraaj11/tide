@@ -1,10 +1,10 @@
 ---
-description: "How Tide retries failed background jobs: exponential backoff with jitter, max_tries, explicit Retry, and why job timeouts are final failures."
+description: "How tide-jobs retries failed background jobs: exponential backoff with jitter, max_tries, explicit Retry, and why job timeouts are final failures."
 ---
 
 # Retries
 
-On its own, arq treats any exception from a task as a final failure. `@tide.task` changes that. It wraps your function so that an exception becomes a retry with exponential backoff, until the task runs out of attempts.
+On its own, streaQ treats any exception from a task as a final failure. `@tide.task` changes that. It wraps your function so that an exception becomes a retry with exponential backoff, until the task runs out of attempts.
 
 ## How it works
 
@@ -43,14 +43,14 @@ async def sync_account(ctx, account_id: int) -> None:
     ...   # a ValueError here fails immediately; ConnectionError is retried
 ```
 
-Keep the `max_tries` values equal. arq stops a job when its own `max_tries` is reached, even if the wrapper would retry again.
+Keep the `max_tries` values equal. streaQ stops a job when its own `max_tries` is reached, even if the wrapper would retry again.
 
 ## Asking for a retry explicitly
 
-Raise arq's `Retry` to choose the delay yourself, for example to honour a `Retry-After` header:
+Raise `Retry` to choose the delay yourself, for example to honour a `Retry-After` header:
 
 ```python
-from arq.worker import Retry
+from tide import Retry
 
 @tide.task(max_tries=10)
 async def poll_export(ctx, export_id: str) -> str:
@@ -62,7 +62,7 @@ async def poll_export(ctx, export_id: str) -> str:
 
 ## Things that are *not* retried
 
-- **Timeouts.** A job that exceeds its `timeout` (or the instance `job_timeout`) fails right away. arq enforces the timeout outside the task, so the retry wrapper never sees the error. Make `timeout` comfortably larger than the slowest normal run.
+- **Timeouts.** A job that exceeds its `timeout` (or the instance `job_timeout`) fails right away. streaQ enforces the timeout outside the task, so the retry wrapper never sees the error. Make `timeout` comfortably larger than the slowest normal run.
 - **Cron jobs.** They run once per schedule by default. See [Cron](cron.md).
 
 ## Things that use up attempts

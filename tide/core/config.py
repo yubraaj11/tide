@@ -21,7 +21,6 @@ class Settings:
     worker_max_jobs: int = 10           # max concurrent jobs in one worker process
     worker_job_timeout: int = 300       # seconds before a single job is cancelled
     worker_max_tries: int = 5           # total attempts per job before it is failed
-    worker_queue_read_limit: int = 100  # cap jobs pulled from Redis at once (prefetch bound)
     worker_keep_result: int = 3600      # seconds results are retained in Redis
 
     # OOM resilience: soft RSS limit. When the worker process crosses this it
@@ -49,7 +48,6 @@ class Settings:
             worker_max_jobs=_int("WORKER_MAX_JOBS", cls.worker_max_jobs),
             worker_job_timeout=_int("WORKER_JOB_TIMEOUT", cls.worker_job_timeout),
             worker_max_tries=_int("WORKER_MAX_TRIES", cls.worker_max_tries),
-            worker_queue_read_limit=_int("WORKER_QUEUE_READ_LIMIT", cls.worker_queue_read_limit),
             worker_keep_result=_int("WORKER_KEEP_RESULT", cls.worker_keep_result),
             worker_memory_limit_mb=_int("WORKER_MEMORY_LIMIT_MB", cls.worker_memory_limit_mb),
             worker_shutdown_grace=_int("WORKER_SHUTDOWN_GRACE", cls.worker_shutdown_grace),

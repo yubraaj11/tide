@@ -23,7 +23,7 @@ async def lifespan(app: FastAPI):
         await tide.close()
 
 
-app = FastAPI(title="Tide example", lifespan=lifespan)
+app = FastAPI(title="tide-jobs example", lifespan=lifespan)
 app.include_router(create_monitoring_router(tide))   # JSON: /jobs/health, /jobs/stats, /jobs/{id}
 app.include_router(create_dashboard_router(tide))    # HTML: /tide
 

@@ -4,8 +4,7 @@ from collections.abc import Awaitable, Callable
 from functools import wraps
 from typing import Any, TypeVar
 
-from arq import ArqRedis
-from arq.worker import Retry
+from streaq import StreaqRetry
 
 logger = logging.getLogger(__name__)
 
@@ -13,6 +12,13 @@ T = TypeVar("T")
 Task = Callable[..., Awaitable[T]]
 
 DEFAULT_MAX_TRIES = 5
+
+
+class Retry(StreaqRetry):
+    """Raise from a task to run it again after `defer` seconds."""
+
+    def __init__(self, defer: float) -> None:
+        super().__init__(delay=defer)
 
 
 def with_retries(
@@ -24,12 +30,12 @@ def with_retries(
 ) -> Callable[[Task[T]], Task[T]]:
     """Give a task Hangfire-style automatic retries with exponential backoff.
 
-    arq only retries on an explicit `Retry` exception (a plain exception is a
+    streaQ only retries on an explicit `Retry` exception (a plain exception is a
     terminal failure). This decorator converts failures into `Retry(defer=...)`
     with exponential backoff + jitter, until `max_tries` is reached, after which
-    the original exception propagates and arq records the job as failed.
+    the original exception propagates and streaQ records the job as failed.
 
-    `max_tries` must not exceed the worker's `max_tries`, otherwise arq fails the
+    `max_tries` must not exceed the worker's `max_tries`, otherwise streaQ fails the
     job before this decorator's final attempt. `Tide.task` keeps them aligned.
     """
     limit = max_tries if max_tries is not None else DEFAULT_MAX_TRIES
@@ -63,14 +69,13 @@ def with_retries(
 
 
 async def continue_with(
-    ctx: dict[str, Any], function: str, *args: Any, **kwargs: Any
+    ctx: dict[str, Any], function: str, *args: Any, _job_id: str | None = None, **kwargs: Any
 ) -> str | None:
     """Enqueue a follow-up job (a Hangfire continuation).
 
     Call at the end of a task body: the continuation is enqueued only if the
     task reaches this point, i.e. only on success. If the task fails (or
-    retries), the continuation is never scheduled.
+    retries), the continuation is never scheduled. `_job_id` sets an explicit id,
+    which makes the follow-up safe to enqueue twice.
     """
-    pool: ArqRedis = ctx["redis"]
-    job = await pool.enqueue_job(function, *args, **kwargs)
-    return job.job_id if job is not None else None
+    return await ctx["queue"].enqueue(function, *args, job_id=_job_id, **kwargs)
