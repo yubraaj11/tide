@@ -40,7 +40,7 @@ The worker settings (`max_jobs`, `job_timeout`, `memory_limit_mb`, `shutdown_gra
 
 Per-task overrides (`max_tries`, `timeout`, `keep_result`) go on `@tide.task`. See [Tasks](tasks.md#defining-tasks).
 
-A copy-paste template is in [`.env_example`](https://github.com/yubraaj11/tide/blob/main/.env_example).
+A copy-paste template is in [`.env_example`](https://github.com/yubraaj11/tide-jobs/blob/main/.env_example).
 
 ## Choosing values
 

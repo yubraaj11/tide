@@ -19,7 +19,7 @@ Version 0.3 replaces arq, which is in [maintenance-only mode](https://github.com
 | 0.2 | 0.3 |
 |---|---|
 | `arq myapp.jobs.WorkerSettings` | `streaq run myapp.jobs:WorkerSettings` (note the colon) |
-| `arq myapp.jobs.WorkerSettings --check` | Call `tide.health()`, as in [`deploy/worker.yaml`](https://github.com/yubraaj11/tide/blob/main/deploy/worker.yaml) |
+| `arq myapp.jobs.WorkerSettings --check` | Call `tide.health()`, as in [`deploy/worker.yaml`](https://github.com/yubraaj11/tide-jobs/blob/main/deploy/worker.yaml) |
 | `from arq.worker import Retry` | `from tide import Retry` |
 | `Tide(redis_settings=RedisSettings(...))` | `Tide(redis_dsn="redis://...")`. Sentinel isn't supported. |
 | `Tide(queue_read_limit=...)`, `WORKER_QUEUE_READ_LIMIT` | Remove it. Workers only take a job when they have a free slot. |

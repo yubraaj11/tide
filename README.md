@@ -1,12 +1,12 @@
 <h1 align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/yubraaj11/tide/main/assets/logo-dark.svg">
-    <img src="https://raw.githubusercontent.com/yubraaj11/tide/main/assets/logo-light.svg" alt="tide-jobs: durable background jobs for Python" width="264">
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/yubraaj11/tide-jobs/main/assets/logo-dark.svg">
+    <img src="https://raw.githubusercontent.com/yubraaj11/tide-jobs/main/assets/logo-light.svg" alt="tide-jobs: durable background jobs for Python" width="264">
   </picture>
 </h1>
 
 <p align="center">
-  <a href="https://github.com/yubraaj11/tide/actions/workflows/ci.yml"><img src="https://github.com/yubraaj11/tide/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://github.com/yubraaj11/tide-jobs/actions/workflows/ci.yml"><img src="https://github.com/yubraaj11/tide-jobs/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <img src="https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white" alt="Python 3.11+">
   <img src="https://img.shields.io/badge/streaQ-Redis%20jobs-DC382D?logo=redis&logoColor=white" alt="streaQ + Redis">
   <img src="https://img.shields.io/badge/Kubernetes-OOM%20resilient-326CE5?logo=kubernetes&logoColor=white" alt="Kubernetes">
@@ -57,7 +57,7 @@ The import name is `tide`. tide-jobs needs Python 3.11+ and Redis 7.0+. It is a 
 With Docker, in one command:
 
 ```bash
-git clone https://github.com/yubraaj11/tide && cd tide
+git clone https://github.com/yubraaj11/tide-jobs && cd tide-jobs
 docker compose up --build       # Redis + example API + worker
 ```
 
@@ -81,15 +81,15 @@ If port 8000 is taken, use `TIDE_API_PORT=8080 docker compose up --build`.
 
 ## Documentation
 
-Full docs: **<https://yubraaj11.github.io/tide/>**. The source is in [`docs/`](https://github.com/yubraaj11/tide/tree/main/docs).
+Full docs: **<https://yubraaj11.github.io/tide-jobs/>**. The source is in [`docs/`](https://github.com/yubraaj11/tide-jobs/tree/main/docs).
 
-- [Getting started](https://yubraaj11.github.io/tide/getting-started/)
-- [Tasks and enqueuing](https://yubraaj11.github.io/tide/tasks/) · [Retries](https://yubraaj11.github.io/tide/retries/) · [Continuations](https://yubraaj11.github.io/tide/continuations/) · [Cron](https://yubraaj11.github.io/tide/cron/)
-- [Monitoring and dashboard](https://yubraaj11.github.io/tide/monitoring/)
-- [Integrating with your service](https://yubraaj11.github.io/tide/integrating/)
-- [Configuration](https://yubraaj11.github.io/tide/configuration/) · [Deployment and OOM resilience](https://yubraaj11.github.io/tide/deployment/)
-- [Upgrading from 0.2 to 0.3](https://yubraaj11.github.io/tide/upgrading/) · [Migrating from arq](https://yubraaj11.github.io/tide/migrate-from-arq/)
-- [API reference](https://yubraaj11.github.io/tide/api-reference/) · [Architecture](https://yubraaj11.github.io/tide/architecture/) · [FAQ](https://yubraaj11.github.io/tide/faq/)
+- [Getting started](https://yubraaj11.github.io/tide-jobs/getting-started/)
+- [Tasks and enqueuing](https://yubraaj11.github.io/tide-jobs/tasks/) · [Retries](https://yubraaj11.github.io/tide-jobs/retries/) · [Continuations](https://yubraaj11.github.io/tide-jobs/continuations/) · [Cron](https://yubraaj11.github.io/tide-jobs/cron/)
+- [Monitoring and dashboard](https://yubraaj11.github.io/tide-jobs/monitoring/)
+- [Integrating with your service](https://yubraaj11.github.io/tide-jobs/integrating/)
+- [Configuration](https://yubraaj11.github.io/tide-jobs/configuration/) · [Deployment and OOM resilience](https://yubraaj11.github.io/tide-jobs/deployment/)
+- [Upgrading from 0.2 to 0.3](https://yubraaj11.github.io/tide-jobs/upgrading/) · [Migrating from arq](https://yubraaj11.github.io/tide-jobs/migrate-from-arq/)
+- [API reference](https://yubraaj11.github.io/tide-jobs/api-reference/) · [Architecture](https://yubraaj11.github.io/tide-jobs/architecture/) · [FAQ](https://yubraaj11.github.io/tide-jobs/faq/)
 
 ## Development
 
@@ -100,8 +100,8 @@ uv run pytest                    # integration tests need Redis; see CONTRIBUTIN
 uv run --group docs mkdocs serve
 ```
 
-See [CONTRIBUTING.md](https://github.com/yubraaj11/tide/blob/main/CONTRIBUTING.md).
+See [CONTRIBUTING.md](https://github.com/yubraaj11/tide-jobs/blob/main/CONTRIBUTING.md).
 
 ## License
 
-[MIT](https://github.com/yubraaj11/tide/blob/main/LICENSE)
+[MIT](https://github.com/yubraaj11/tide-jobs/blob/main/LICENSE)

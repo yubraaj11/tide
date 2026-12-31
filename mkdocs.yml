@@ -1,8 +1,8 @@
 site_name: tide-jobs
 site_description: Durable, OOM-resilient background jobs for Python microservices (streaQ + Redis)
-site_url: https://yubraaj11.github.io/tide/
-repo_url: https://github.com/yubraaj11/tide
-repo_name: yubraaj11/tide
+site_url: https://yubraaj11.github.io/tide-jobs/
+repo_url: https://github.com/yubraaj11/tide-jobs
+repo_name: yubraaj11/tide-jobs
 edit_uri: edit/main/docs/
 site_author: yubraaj11
 copyright: Copyright &copy; 2026 yubraaj11 &middot; MIT License
@@ -29,7 +29,7 @@ markdown_extensions:
 
 extra:
   social:
-    - link: https://github.com/yubraaj11/tide
+    - link: https://github.com/yubraaj11/tide-jobs
       name: tide-jobs on GitHub
     - link: https://pypi.org/project/tide-jobs/
       name: tide-jobs on PyPI

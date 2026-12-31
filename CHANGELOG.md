@@ -4,8 +4,11 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-31
+
 ### Changed
 - The project now goes by its package name, **tide-jobs**, in the documentation, README and dashboard. The import is still `from tide import Tide`.
+- The GitHub repository moved to `yubraaj11/tide-jobs`, and the documentation to <https://yubraaj11.github.io/tide-jobs/>. Old documentation links no longer work.
 - **Breaking:** tide-jobs now runs on [streaQ](https://github.com/tastyware/streaq) instead of arq, which is in maintenance-only mode. Jobs already queued by an arq-based version are not picked up: see the upgrade guide.
 - **Breaking:** Redis 7.0 or newer is required (was 6.2), because streaQ uses Redis Functions.
 - **Breaking:** start workers with `streaq run module:WorkerSettings` instead of `arq module.WorkerSettings`.
@@ -21,7 +24,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Added
 - `tide.Retry(defer=...)`, replacing `arq.worker.Retry`.
-- Guides for [upgrading from 0.2](https://yubraaj11.github.io/tide/upgrading/) and [migrating from arq](https://yubraaj11.github.io/tide/migrate-from-arq/).
+- Guides for [upgrading from 0.2](https://yubraaj11.github.io/tide-jobs/upgrading/) and [migrating from arq](https://yubraaj11.github.io/tide-jobs/migrate-from-arq/).
 - New logo and icons in the README, the documentation site (with a banner on its home page), and the dashboard (header and favicon).
 
 ### Fixed
