@@ -8,7 +8,7 @@ The project uses [uv](https://docs.astral.sh/uv/) for everything: environments, 
 
 ```bash
 curl -LsSf https://astral.sh/uv/install.sh | sh     # if you don't have uv
-git clone https://github.com/yubraaj11/tide && cd tide
+git clone https://github.com/yubraaj11/tide-jobs && cd tide-jobs
 uv sync --all-groups --extra api                     # creates .venv from uv.lock
 docker run -d -p 6379:6379 redis:7-alpine            # for integration tests, unless Redis is already running
 ```
@@ -60,7 +60,7 @@ See [docs/architecture.md](docs/architecture.md) and [AGENTS.md](AGENTS.md#layou
 
 1. **PyPI trusted publisher.** On <https://pypi.org/manage/account/publishing/>, add a *pending publisher* with these values:
     - PyPI project name: `tide-jobs`
-    - Owner: `yubraaj11`, repository: `tide`
+    - Owner: `yubraaj11`, repository: `tide-jobs`
     - Workflow: `release.yml`, environment: `pypi`
 2. **(Optional) TestPyPI.** Do the same on <https://test.pypi.org/manage/account/publishing/>, with environment `testpypi`.
 3. **GitHub environments.** In the repo, go to *Settings → Environments* and create `pypi` (and `testpypi`). Adding yourself as a required reviewer on `pypi` makes every release wait for your approval.

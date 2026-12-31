@@ -28,7 +28,7 @@ The distribution is called `tide-jobs`, but the import name is `tide`. It's a st
 The repository ships a complete example: a FastAPI producer, a worker, and Redis.
 
 ```bash
-git clone https://github.com/yubraaj11/tide && cd tide
+git clone https://github.com/yubraaj11/tide-jobs && cd tide-jobs
 docker compose up --build
 ```
 

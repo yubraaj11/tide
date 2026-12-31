@@ -1,6 +1,6 @@
 [project]
 name = "tide-jobs"
-version = "0.2.0"
+version = "0.3.0"
 description = "Durable, OOM-resilient background job processing on streaQ + Redis"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -36,11 +36,11 @@ api = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/yubraaj11/tide"
-Documentation = "https://yubraaj11.github.io/tide/"
-Source = "https://github.com/yubraaj11/tide"
-Issues = "https://github.com/yubraaj11/tide/issues"
-Changelog = "https://github.com/yubraaj11/tide/blob/main/CHANGELOG.md"
+Homepage = "https://github.com/yubraaj11/tide-jobs"
+Documentation = "https://yubraaj11.github.io/tide-jobs/"
+Source = "https://github.com/yubraaj11/tide-jobs"
+Issues = "https://github.com/yubraaj11/tide-jobs/issues"
+Changelog = "https://github.com/yubraaj11/tide-jobs/blob/main/CHANGELOG.md"
 
 [build-system]
 requires = ["hatchling>=1.33.0"]
